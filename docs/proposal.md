@@ -66,7 +66,7 @@ A smartphone placed in front of the user is a natural replacement: it already ha
 
 | Timeline | Milestone | Expected deliverable |
 |---|---|---|
-| Oct 19 – Nov 1 | Feasibility and setup | MediaPipe pose running on live camera on Android and iOS with skeleton overlay; landmark recording mode; rep segmentation working for all three exercises; finalized error list and labeling guide; public datasets checked. |
+| Oct 19 – Nov 1 | Feasibility and setup | MediaPipe pose running on live camera on iOS with skeleton overlay; landmark recording mode; rep segmentation working for all three exercises; finalized error list and labeling guide; public datasets checked. |
 | Nov 2 – Nov 15 | Initial prototype | Rule-based baseline with per-rep spoken and visual feedback on iOS; first round of labeled data collected from participants in front and side views. |
 | Nov 16 – Nov 29 | Development and evaluation | Trained and quantized classifier deployed on iOS (and potentially Android); experimental results for rules vs. trained model, pose model size, quantization, front vs. side view, and latency/memory/battery. |
 | Dec 2 (report Dec 7) | Final demonstration | Completed iPhone app, potentially completed Android app; live demo of a user doing push-ups, squats, and sit-ups with real-time feedback; final report with evaluation results. |
