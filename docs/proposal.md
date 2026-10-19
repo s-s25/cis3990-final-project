@@ -56,20 +56,20 @@ A smartphone placed in front of the user is a natural replacement: it already ha
 
 **Data.** We will record our own data with an in-app recording mode that saves landmark sequences (not video) and labels, from roughly 8–10 consenting participants performing correct reps and deliberate versions of each error, from both front and side views. Each rep is labeled by both team members independently on a subset to check agreement. We will also examine public datasets (Penn Action [6] for squats, push-ups, and sit-ups; EC3D [4] for labeled squat errors) for pre-training or extra test data.
 
-**Evaluation.** Accuracy is always reported on held-out participants, never on reps from people seen during training. We compare rules vs. trained model (macro-F1, per-error confusion matrices, rep-count error), pose model size (lite/full/heavy), quantized vs. full-precision classifiers, and front vs. side view. Efficiency is measured on at least one Android and one iOS device: frames per second, per-stage latency, peak memory, battery drain, and frame rate over a 20-minute session.
+**Evaluation.** Accuracy is always reported on held-out participants, never on reps from people seen during training. We compare rules vs. trained model (macro-F1, per-error confusion matrices, rep-count error), pose model size (lite/full/heavy), quantized vs. full-precision classifiers, and front vs. side view. Efficiency is measured on at least one iOS device: frames per second, per-stage latency, peak memory, battery drain, and frame rate over a 20-minute session.
 
 **Technologies.** Android: Kotlin, Jetpack Compose, CameraX, MediaPipe Tasks, LiteRT. iOS: Swift, SwiftUI, AVFoundation, MediaPipe Tasks, LiteRT (with Core ML as a possible comparison). Training and analysis: Python, NumPy, pandas, scikit-learn, PyTorch.
 
-**Main risks.** (1) Many errors are hard to see from the front (squat depth, push-up hip sag), which is why the viewpoint study is a goal rather than an assumption. (2) Self-occlusion, loose clothing, and lighting degrade pose quality. (3) Deliberately acted errors may be exaggerated compared with natural ones, so we will include natural reps in the test set. (4) Building two native apps doubles the app work; we will build the full pipeline on Android first and port the shared model and logic to iOS once it is stable.
+**Main risks.** (1) Many errors are hard to see from the front (squat depth, push-up hip sag), which is why the viewpoint study is a goal rather than an assumption. (2) Self-occlusion, loose clothing, and lighting degrade pose quality. (3) Deliberately acted errors may be exaggerated compared with natural ones, so we will include natural reps in the test set. (4) Since building two native apps doubles the app work, we will build the full pipline on iOS and port the Android later if time permits.
 
 ## Milestones and expected deliverables
 
 | Timeline | Milestone | Expected deliverable |
 |---|---|---|
 | Oct 19 – Nov 1 | Feasibility and setup | MediaPipe pose running on live camera on Android and iOS with skeleton overlay; landmark recording mode; rep segmentation working for all three exercises; finalized error list and labeling guide; public datasets checked. |
-| Nov 2 – Nov 15 | Initial prototype | Rule-based baseline with per-rep spoken and visual feedback on Android; first round of labeled data collected from participants in front and side views. |
-| Nov 16 – Nov 29 | Development and evaluation | Trained and quantized classifier deployed on Android and iOS; experimental results for rules vs. trained model, pose model size, quantization, front vs. side view, and latency/memory/battery. |
-| Dec 2 (report Dec 7) | Final demonstration | Completed apps on both platforms; live demo of a user doing push-ups, squats, and sit-ups with real-time feedback; final report with evaluation results. |
+| Nov 2 – Nov 15 | Initial prototype | Rule-based baseline with per-rep spoken and visual feedback on iOS; first round of labeled data collected from participants in front and side views. |
+| Nov 16 – Nov 29 | Development and evaluation | Trained and quantized classifier deployed on iOS (and potentially Android); experimental results for rules vs. trained model, pose model size, quantization, front vs. side view, and latency/memory/battery. |
+| Dec 2 (report Dec 7) | Final demonstration | Completed iPhone app, potentially completed Android app; live demo of a user doing push-ups, squats, and sit-ups with real-time feedback; final report with evaluation results. |
 
 ## References
 
