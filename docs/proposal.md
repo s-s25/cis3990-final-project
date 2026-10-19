@@ -60,7 +60,7 @@ A smartphone placed in front of the user is a natural replacement: it already ha
 
 **Technologies.** Android: Kotlin, Jetpack Compose, CameraX, MediaPipe Tasks, LiteRT. iOS: Swift, SwiftUI, AVFoundation, MediaPipe Tasks, LiteRT (with Core ML as a possible comparison). Training and analysis: Python, NumPy, pandas, scikit-learn, PyTorch.
 
-**Main risks.** (1) Many errors are hard to see from the front (squat depth, push-up hip sag), which is why the viewpoint study is a goal rather than an assumption. (2) Self-occlusion, loose clothing, and lighting degrade pose quality. (3) Deliberately acted errors may be exaggerated compared with natural ones, so we will include natural reps in the test set. (4) Since building two native apps doubles the app work, we will build the full pipline on iOS and port the Android later if time permits.
+**Main risks.** (1) Many errors are hard to see from the front (squat depth, push-up hip sag), which is why the viewpoint study is a goal rather than an assumption. (2) Self-occlusion, loose clothing, and lighting degrade pose quality. (3) Deliberately acted errors may be exaggerated compared with natural ones, so we will include natural reps in the test set. (4) Since building two native apps doubles the app work, we will build the full pipeline on iOS and port the Android later if time permits.
 
 ## Milestones and expected deliverables
 
