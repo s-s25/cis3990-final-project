@@ -6,3 +6,18 @@
 # Data & Models
 
 data/
+
+
+# Xcode & macOS
+
+.DS_Store
+xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
+
+
+# Participant video
+
+*.mp4
+*.mov

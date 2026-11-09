@@ -1,0 +1,168 @@
+import Foundation
+
+/// Which measurement drives segmentation for a front-view set; side views always use image-plane joint angles.
+public enum FrontSignalVariant: String, Codable, CaseIterable, Sendable, Identifiable {
+    case displacement
+    case worldAngle
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .displacement: "Displacement"
+        case .worldAngle: "3D angle"
+        }
+    }
+}
+
+/// Which way a measurement moves as a rep gets deeper.
+public enum SignalDirection: String, Codable, Sendable {
+    case decreasing
+    case increasing
+}
+
+/// Tuning for one exercise and view. `span` is the signal travel from the start position to a full rep.
+public struct RepSignalConfig: Codable, Equatable, Sendable {
+    public var exercise: Exercise
+    public var view: CameraView
+    public var variant: FrontSignalVariant
+    public var direction: SignalDirection
+    public var span: Double
+    public var minVisibility: Double
+
+    /// Starting estimates. Spans describe a full-depth rep, and the segmenter counts reps well short of that.
+    public static func standard(
+        exercise: Exercise,
+        view: CameraView,
+        variant: FrontSignalVariant = .displacement
+    ) -> RepSignalConfig {
+        let minVisibility = 0.5
+        let usesAngle = view == .side || variant == .worldAngle
+        let direction: SignalDirection
+        let span: Double
+        switch (exercise, usesAngle) {
+        case (.squat, true): (direction, span) = (.decreasing, 80)
+        case (.pushup, true): (direction, span) = (.decreasing, 80)
+        case (.situp, true): (direction, span) = (.decreasing, 65)
+        case (.squat, false): (direction, span) = (.decreasing, 1.1)
+        case (.pushup, false): (direction, span) = (.decreasing, 0.8)
+        case (.situp, false): (direction, span) = (.increasing, 0.9)
+        }
+        return RepSignalConfig(
+            exercise: exercise,
+            view: view,
+            variant: view == .side ? .displacement : variant,
+            direction: direction,
+            span: span,
+            minVisibility: minVisibility
+        )
+    }
+}
+
+/// Reduces a pose to the single number that moves through each rep.
+public struct RepSignalExtractor: Sendable {
+    private enum Side {
+        case left
+        case right
+    }
+
+    /// Margin the other side must win by before switching, so the tracked limb doesn't flicker.
+    private static let sideSwitchMargin = 0.15
+
+    public let config: RepSignalConfig
+    private let imageAspect: Double
+    private var side: Side?
+
+    /// - Parameter imageAspect: image width divided by height, which makes normalized coordinates isotropic.
+    public init(config: RepSignalConfig, imageAspect: Double) {
+        self.config = config
+        self.imageAspect = imageAspect
+    }
+
+    public mutating func value(for frame: PoseFrame) -> Double? {
+        guard frame.landmarks.count >= PoseFrame.landmarkCount else { return nil }
+        if config.view == .side {
+            return sideAngle(frame)
+        }
+        switch config.variant {
+        case .displacement: return frontDisplacement(frame)
+        case .worldAngle: return worldAngle(frame)
+        }
+    }
+
+    private func imagePoint(_ frame: PoseFrame, _ joint: Joint) -> Point3 {
+        let landmark = frame.landmarks[joint.rawValue]
+        return Point3(x: Double(landmark.x) * imageAspect, y: Double(landmark.y))
+    }
+
+    private func worldPoint(_ frame: PoseFrame, _ joint: Joint) -> Point3 {
+        let landmark = frame.world[joint.rawValue]
+        return Point3(x: Double(landmark.x), y: Double(landmark.y), z: Double(landmark.z))
+    }
+
+    private func isVisible(_ frame: PoseFrame, _ joints: [Joint]) -> Bool {
+        joints.allSatisfy { Double(frame.landmarks[$0.rawValue].visibility) >= config.minVisibility }
+    }
+
+    private func angleJoints(_ side: Side) -> (Joint, Joint, Joint) {
+        switch (config.exercise, side) {
+        case (.squat, .left): (.leftHip, .leftKnee, .leftAnkle)
+        case (.squat, .right): (.rightHip, .rightKnee, .rightAnkle)
+        case (.pushup, .left): (.leftShoulder, .leftElbow, .leftWrist)
+        case (.pushup, .right): (.rightShoulder, .rightElbow, .rightWrist)
+        case (.situp, .left): (.leftShoulder, .leftHip, .leftKnee)
+        case (.situp, .right): (.rightShoulder, .rightHip, .rightKnee)
+        }
+    }
+
+    private func visibilityScore(_ frame: PoseFrame, side: Side) -> Double {
+        let (a, b, c) = angleJoints(side)
+        return [a, b, c].reduce(0) { $0 + Double(frame.landmarks[$1.rawValue].visibility) } / 3
+    }
+
+    private mutating func sideAngle(_ frame: PoseFrame) -> Double? {
+        let left = visibilityScore(frame, side: .left)
+        let right = visibilityScore(frame, side: .right)
+        switch side {
+        case .left where right > left + Self.sideSwitchMargin: side = .right
+        case .right where left > right + Self.sideSwitchMargin: side = .left
+        case nil: side = left >= right ? .left : .right
+        default: break
+        }
+        guard let side else { return nil }
+        let (a, b, c) = angleJoints(side)
+        guard isVisible(frame, [a, b, c]) else { return nil }
+        return Geometry.angle(imagePoint(frame, a), at: imagePoint(frame, b), imagePoint(frame, c))
+    }
+
+    /// Averages both sides, since a head-on view shows them equally.
+    private func worldAngle(_ frame: PoseFrame) -> Double? {
+        guard frame.world.count >= PoseFrame.landmarkCount else { return nil }
+        let (la, lb, lc) = angleJoints(.left)
+        let (ra, rb, rc) = angleJoints(.right)
+        guard isVisible(frame, [la, lb, lc, ra, rb, rc]),
+              let left = Geometry.angle(worldPoint(frame, la), at: worldPoint(frame, lb), worldPoint(frame, lc)),
+              let right = Geometry.angle(worldPoint(frame, ra), at: worldPoint(frame, rb), worldPoint(frame, rc))
+        else { return nil }
+        return (left + right) / 2
+    }
+
+    /// Vertical distance between a moving and a planted body part, in shoulder widths so camera distance cancels out.
+    private func frontDisplacement(_ frame: PoseFrame) -> Double? {
+        let upperLeft: Joint, upperRight: Joint, lowerLeft: Joint, lowerRight: Joint
+        switch config.exercise {
+        case .squat: (upperLeft, upperRight, lowerLeft, lowerRight) = (.leftHip, .rightHip, .leftAnkle, .rightAnkle)
+        case .pushup: (upperLeft, upperRight, lowerLeft, lowerRight) = (.leftShoulder, .rightShoulder, .leftWrist, .rightWrist)
+        case .situp: (upperLeft, upperRight, lowerLeft, lowerRight) = (.leftShoulder, .rightShoulder, .leftHip, .rightHip)
+        }
+        var required = [upperLeft, upperRight, lowerLeft, lowerRight]
+        required += [.leftShoulder, .rightShoulder]
+        guard isVisible(frame, required) else { return nil }
+
+        let upper = Point3.midpoint(imagePoint(frame, upperLeft), imagePoint(frame, upperRight))
+        let lower = Point3.midpoint(imagePoint(frame, lowerLeft), imagePoint(frame, lowerRight))
+        let shoulderWidth = Geometry.distance(imagePoint(frame, .leftShoulder), imagePoint(frame, .rightShoulder))
+        guard shoulderWidth > 1e-4 else { return nil }
+        return (lower.y - upper.y) / shoulderWidth
+    }
+}

@@ -1,0 +1,331 @@
+import Foundation
+import Testing
+@testable import FormCoachCore
+
+private func emptyPose(visibility: Float = 1) -> [PoseLandmark] {
+    Array(repeating: PoseLandmark(x: 0.5, y: 0.5, z: 0, visibility: visibility), count: PoseFrame.landmarkCount)
+}
+
+private func set(_ joint: Joint, _ x: Float, _ y: Float, in landmarks: inout [PoseLandmark]) {
+    landmarks[joint.rawValue].x = x
+    landmarks[joint.rawValue].y = y
+}
+
+/// Runs a triangle wave of `reps` reps through the segmenter at 30 Hz.
+private func runReps(
+    reps: Int,
+    rest: Double,
+    bottom: Double,
+    config: RepSignalConfig,
+    repSeconds: Double = 2,
+    restSeconds: Double = 1
+) -> [RepRecord] {
+    var segmenter = RepSegmenter(config: config)
+    var completed: [RepRecord] = []
+    var t = 0.0
+    let step = 1.0 / 30
+
+    func feed(_ value: Double) {
+        if let rep = segmenter.process(signal: value, ptsMs: Int64(t * 1000)).completedRep {
+            completed.append(rep)
+        }
+        t += step
+    }
+
+    for _ in 0..<Int(restSeconds * 30) { feed(rest) }
+    for _ in 0..<reps {
+        let frames = Int(repSeconds * 30)
+        for i in 0..<frames {
+            let phase = Double(i) / Double(frames - 1)
+            let depth = phase < 0.5 ? phase * 2 : (1 - phase) * 2
+            feed(rest + (bottom - rest) * depth)
+        }
+        for _ in 0..<Int(restSeconds * 30) { feed(rest) }
+    }
+    return completed
+}
+
+@Suite struct GeometryTests {
+    @Test func rightAngle() throws {
+        let angle = try #require(Geometry.angle(Point3(x: 1, y: 0), at: Point3(x: 0, y: 0), Point3(x: 0, y: 1)))
+        #expect(abs(angle - 90) < 1e-6)
+    }
+
+    @Test func straightLine() throws {
+        let angle = try #require(Geometry.angle(Point3(x: -1, y: 0), at: Point3(x: 0, y: 0), Point3(x: 1, y: 0)))
+        #expect(abs(angle - 180) < 1e-6)
+    }
+
+    @Test func zeroLengthLimbHasNoAngle() {
+        #expect(Geometry.angle(Point3(x: 0, y: 0), at: Point3(x: 0, y: 0), Point3(x: 1, y: 0)) == nil)
+    }
+}
+
+@Suite struct OneEuroFilterTests {
+    @Test func constantInputIsUnchanged() {
+        var filter = OneEuroFilter()
+        var output = 0.0
+        for i in 0..<30 { output = filter.filter(0.42, at: Double(i) / 30) }
+        #expect(abs(output - 0.42) < 1e-9)
+    }
+
+    @Test func reducesJitter() {
+        var filter = OneEuroFilter()
+        var rawRange = 0.0
+        var outputs: [Double] = []
+        for i in 0..<120 {
+            let raw = 0.5 + (i.isMultiple(of: 2) ? 0.005 : -0.005)
+            rawRange = max(rawRange, abs(raw - 0.5))
+            outputs.append(filter.filter(raw, at: Double(i) / 30))
+        }
+        let settled = outputs.suffix(60)
+        let range = settled.max()! - settled.min()!
+        #expect(range < 0.01 * 0.6)
+    }
+
+    @Test func tracksFastMotionCloserThanSlowCutoff() {
+        var filter = OneEuroFilter()
+        var output = 0.0
+        for i in 0..<15 { output = filter.filter(Double(i) * 0.05, at: Double(i) / 30) }
+        #expect(abs(output - 14 * 0.05) < 0.1)
+    }
+
+    @Test func repeatedTimestampDoesNotCrash() {
+        var filter = OneEuroFilter()
+        _ = filter.filter(1, at: 1)
+        #expect(filter.filter(5, at: 1) == 1)
+    }
+
+    @Test func smootherHandlesEveryLandmark() {
+        var smoother = PoseSmoother()
+        let frame = PoseFrame(landmarks: emptyPose(), world: emptyPose())
+        let output = smoother.smooth(frame, at: 0)
+        #expect(output.landmarks.count == PoseFrame.landmarkCount)
+        #expect(output.world.count == PoseFrame.landmarkCount)
+    }
+}
+
+@Suite struct RepSegmenterTests {
+    private let squatSide = RepSignalConfig.standard(exercise: .squat, view: .side)
+    private let situpFront = RepSignalConfig.standard(exercise: .situp, view: .front)
+
+    @Test func countsFullDepthReps() {
+        let reps = runReps(reps: 10, rest: 170, bottom: 90, config: squatSide)
+        #expect(reps.count == 10)
+        #expect(reps.map(\.index) == Array(0..<10))
+    }
+
+    @Test func shallowRepsStillCount() {
+        // About 40% of a full squat: bad form, but still a rep.
+        let reps = runReps(reps: 8, rest: 170, bottom: 130, config: squatSide)
+        #expect(reps.count == 8)
+    }
+
+    @Test func smallWigglesDoNotCount() {
+        let reps = runReps(reps: 8, rest: 170, bottom: 162, config: squatSide)
+        #expect(reps.isEmpty)
+    }
+
+    @Test func aDipThatStopsShortOfBottomDoesNotCount() {
+        // Clears leaveRest (20 degrees) but not reachBottom (36 degrees).
+        let reps = runReps(reps: 5, rest: 170, bottom: 145, config: squatSide)
+        #expect(reps.isEmpty)
+    }
+
+    @Test func tooFastMotionIsRejected() {
+        let reps = runReps(reps: 5, rest: 170, bottom: 90, config: squatSide, repSeconds: 0.3)
+        #expect(reps.isEmpty)
+    }
+
+    @Test func increasingSignalsCount() {
+        let reps = runReps(reps: 6, rest: 0.4, bottom: 1.3, config: situpFront)
+        #expect(reps.count == 6)
+    }
+
+    @Test func boundariesAreOrderedAndNearTheMotion() throws {
+        let reps = runReps(reps: 1, rest: 170, bottom: 90, config: squatSide)
+        let rep = try #require(reps.first)
+        #expect(rep.startPtsMs < rep.bottomPtsMs)
+        #expect(rep.bottomPtsMs < rep.endPtsMs)
+        // The rep starts at 1.0 s and reaches the bottom at about 2.0 s.
+        #expect(abs(rep.startPtsMs - 1000) < 300)
+        #expect(abs(rep.bottomPtsMs - 2000) < 100)
+    }
+
+    @Test func aStartingOffsetIsLearned() {
+        let tall = runReps(reps: 4, rest: 155, bottom: 80, config: squatSide)
+        #expect(tall.count == 4)
+    }
+
+    @Test func aLongTrackingLossAbandonsTheRep() {
+        var segmenter = RepSegmenter(config: squatSide)
+        var t: Int64 = 0
+        for _ in 0..<30 { _ = segmenter.process(signal: 170, ptsMs: t); t += 33 }
+        for angle in stride(from: 170.0, through: 100, by: -5) { _ = segmenter.process(signal: angle, ptsMs: t); t += 33 }
+        #expect(segmenter.phase == .bottom)
+        for _ in 0..<40 { _ = segmenter.process(signal: nil, ptsMs: t); t += 33 }
+        #expect(segmenter.phase == .rest)
+        #expect(segmenter.repCount == 0)
+    }
+
+    @Test func aShortTrackingLossKeepsTheRep() {
+        var segmenter = RepSegmenter(config: squatSide)
+        var t: Int64 = 0
+        for _ in 0..<30 { _ = segmenter.process(signal: 170, ptsMs: t); t += 33 }
+        for angle in stride(from: 170.0, through: 100, by: -5) { _ = segmenter.process(signal: angle, ptsMs: t); t += 33 }
+        for _ in 0..<5 { _ = segmenter.process(signal: nil, ptsMs: t); t += 33 }
+        for angle in stride(from: 100.0, through: 170, by: 5) { _ = segmenter.process(signal: angle, ptsMs: t); t += 33 }
+        #expect(segmenter.repCount == 1)
+    }
+
+    @Test func resetClearsCount() {
+        var segmenter = RepSegmenter(config: squatSide)
+        var t: Int64 = 0
+        for angle in stride(from: 170.0, through: 90, by: -3) { _ = segmenter.process(signal: angle, ptsMs: t); t += 33 }
+        for angle in stride(from: 90.0, through: 170, by: 3) { _ = segmenter.process(signal: angle, ptsMs: t); t += 33 }
+        #expect(segmenter.repCount == 1)
+        segmenter.reset()
+        #expect(segmenter.repCount == 0)
+        #expect(segmenter.phase == .rest)
+    }
+}
+
+@Suite struct RepSignalTests {
+    @Test func sideSquatMeasuresKneeAngle() throws {
+        var landmarks = emptyPose()
+        set(.leftHip, 0.5, 0.3, in: &landmarks)
+        set(.leftKnee, 0.5, 0.5, in: &landmarks)
+        set(.leftAnkle, 0.7, 0.5, in: &landmarks)
+        for joint in [Joint.rightHip, .rightKnee, .rightAnkle] {
+            landmarks[joint.rawValue].visibility = 0.1
+        }
+        var extractor = RepSignalExtractor(
+            config: .standard(exercise: .squat, view: .side),
+            imageAspect: 1
+        )
+        let measured = extractor.value(for: PoseFrame(landmarks: landmarks, world: landmarks))
+        let value = try #require(measured)
+        #expect(abs(value - 90) < 1e-3)
+    }
+
+    @Test func aspectRatioCorrectsNormalizedCoordinates() throws {
+        var landmarks = emptyPose()
+        // In a 2:1 image, 0.1 in x spans the same pixels as 0.2 in y, which makes a 45-degree line.
+        set(.leftHip, 0.5, 0.3, in: &landmarks)
+        set(.leftKnee, 0.5, 0.5, in: &landmarks)
+        set(.leftAnkle, 0.6, 0.3, in: &landmarks)
+        for joint in [Joint.rightHip, .rightKnee, .rightAnkle] {
+            landmarks[joint.rawValue].visibility = 0.1
+        }
+        var extractor = RepSignalExtractor(
+            config: .standard(exercise: .squat, view: .side),
+            imageAspect: 2
+        )
+        let measured = extractor.value(for: PoseFrame(landmarks: landmarks, world: landmarks))
+        let value = try #require(measured)
+        #expect(abs(value - 45) < 1e-3)
+    }
+
+    @Test func lowVisibilityYieldsNoSignal() {
+        let landmarks = emptyPose(visibility: 0.2)
+        var extractor = RepSignalExtractor(
+            config: .standard(exercise: .squat, view: .side),
+            imageAspect: 1
+        )
+        let measured = extractor.value(for: PoseFrame(landmarks: landmarks, world: landmarks))
+        #expect(measured == nil)
+    }
+
+    @Test func frontSquatIsScaledByShoulderWidth() throws {
+        var landmarks = emptyPose()
+        set(.leftShoulder, 0.4, 0.2, in: &landmarks)
+        set(.rightShoulder, 0.6, 0.2, in: &landmarks)
+        set(.leftHip, 0.45, 0.5, in: &landmarks)
+        set(.rightHip, 0.55, 0.5, in: &landmarks)
+        set(.leftAnkle, 0.45, 0.9, in: &landmarks)
+        set(.rightAnkle, 0.55, 0.9, in: &landmarks)
+        var extractor = RepSignalExtractor(
+            config: .standard(exercise: .squat, view: .front),
+            imageAspect: 1
+        )
+        let measured = extractor.value(for: PoseFrame(landmarks: landmarks, world: landmarks))
+        let value = try #require(measured)
+        #expect(abs(value - 2) < 1e-3)
+    }
+
+    @Test func everyExerciseAndViewHasAPositiveSpan() {
+        for exercise in Exercise.allCases {
+            for view in CameraView.allCases {
+                for variant in FrontSignalVariant.allCases {
+                    #expect(RepSignalConfig.standard(exercise: exercise, view: view, variant: variant).span > 0)
+                }
+            }
+        }
+    }
+}
+
+@Suite struct FormErrorTests {
+    @Test func everyExerciseHasUniquePriorities() {
+        for exercise in Exercise.allCases {
+            let priorities = FormError.errors(for: exercise).map(\.priority)
+            #expect(Set(priorities).count == priorities.count)
+            #expect(priorities == priorities.sorted())
+        }
+    }
+
+    @Test func taxonomyHasElevenErrors() {
+        #expect(FormError.allCases.count == 11)
+    }
+}
+
+@Suite struct SetRecordTests {
+    private func sample() -> SetRecord {
+        let config = RepSignalConfig.standard(exercise: .squat, view: .front)
+        return SetRecord(
+            setId: "abc",
+            participantId: "P03",
+            exercise: .squat,
+            view: .front,
+            intent: .deliberate,
+            intendedErrors: [.squatKneeValgus],
+            capture: .init(camera: "front", orientation: "portrait", rotationAngle: 90, width: 720, height: 1280, fps: 30),
+            pose: .init(model: "full", delegate: "gpu", mediapipeVersion: "1.2.2"),
+            device: .init(model: "iPhone17,3", os: "26.6.1"),
+            appBuild: "1.0 (1)",
+            startedAt: Date(timeIntervalSince1970: 1_800_000_000),
+            hasVideo: true,
+            frames: [
+                .init(ptsMs: 0, landmarks: emptyPose(), world: emptyPose()),
+                .init(ptsMs: 33, landmarks: nil, world: nil),
+            ],
+            reps: [RepRecord(index: 0, startPtsMs: 0, bottomPtsMs: 500, endPtsMs: 1000)],
+            segmenterConfig: .init(signal: config, thresholds: RepThresholds(), smoothing: .init()),
+            runtimeSummary: .init(framesCaptured: 2, framesWithPose: 1, videoFramesDropped: 0, meanInferenceMs: 25, thermalPeak: "nominal")
+        )
+    }
+
+    @Test func roundTrips() throws {
+        let record = sample()
+        #expect(try SetRecord.decode(from: record.encoded()) == record)
+    }
+
+    @Test func jsonMatchesTheDocumentedShape() throws {
+        let object = try #require(JSONSerialization.jsonObject(with: sample().encoded()) as? [String: Any])
+        #expect(object["schemaVersion"] as? Int == 1)
+        #expect(object["exercise"] as? String == "squat")
+        #expect(object["intendedErrors"] as? [String] == ["squat_knee_valgus"])
+        let frames = try #require(object["frames"] as? [[String: Any]])
+        let landmarks = try #require(frames[0]["landmarks"] as? [[Double]])
+        #expect(landmarks.count == 33)
+        #expect(landmarks[0].count == 5)
+        #expect(frames[1]["landmarks"] is NSNull)
+        #expect(frames[1]["world"] is NSNull)
+    }
+
+    @Test func summaryReadsAFullRecord() throws {
+        let summary = try SetSummary.decode(from: sample().encoded())
+        #expect(summary.participantId == "P03")
+        #expect(summary.reps.count == 1)
+        #expect(summary.hasVideo)
+    }
+}
