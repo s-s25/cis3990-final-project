@@ -14,8 +14,9 @@ nonisolated struct RecordedSet: Identifiable, Sendable {
 
 /// Stores each set as `Documents/sets/<setId>/`, which the Files app can browse.
 nonisolated struct RecordingStore: Sendable {
-    static let jsonName = "set.json"
-    static let videoName = "video.mp4"
+    /// Files carry the set ID because sharing sends them without their folder.
+    static func jsonName(setId: String) -> String { "\(setId).json" }
+    static func videoName(setId: String) -> String { "\(setId).mp4" }
 
     private var root: URL {
         URL.documentsDirectory.appending(path: "sets", directoryHint: .isDirectory)
@@ -28,7 +29,7 @@ nonisolated struct RecordingStore: Sendable {
     }
 
     func save(_ record: SetRecord, in directory: URL) throws {
-        let url = directory.appending(path: Self.jsonName)
+        let url = directory.appending(path: Self.jsonName(setId: record.setId))
         try record.encoded().write(to: url, options: .atomic)
     }
 
@@ -45,12 +46,13 @@ nonisolated struct RecordingStore: Sendable {
     }
 
     private func load(directory: URL) -> RecordedSet? {
-        let jsonURL = directory.appending(path: Self.jsonName)
+        let setId = directory.lastPathComponent
+        let jsonURL = directory.appending(path: Self.jsonName(setId: setId))
         guard let data = try? Data(contentsOf: jsonURL),
               let summary = try? SetSummary.decode(from: data)
         else { return nil }
 
-        let candidate = directory.appending(path: Self.videoName)
+        let candidate = directory.appending(path: Self.videoName(setId: setId))
         let videoURL = FileManager.default.fileExists(atPath: candidate.path) ? candidate : nil
         return RecordedSet(
             summary: summary,

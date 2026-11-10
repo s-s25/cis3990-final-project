@@ -276,7 +276,8 @@ nonisolated final class FramePipeline: @unchecked Sendable {
             )
             if recording.request.saveVideo {
                 do {
-                    let url = recording.request.directory.appending(path: RecordingStore.videoName)
+                    let name = RecordingStore.videoName(setId: recording.request.setId)
+                    let url = recording.request.directory.appending(path: name)
                     recording.writer = try VideoWriter(url: url, firstBuffer: sampleBuffer, width: width, height: height)
                 } catch {
                     recording.videoWarning = "The video couldn't be saved: \(error.localizedDescription)"

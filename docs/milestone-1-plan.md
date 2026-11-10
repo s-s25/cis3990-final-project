@@ -49,10 +49,10 @@ Form-error detection or rules, spoken feedback, colored per-rep feedback, the tr
 
 ```
 AVCaptureSession (30 fps, one serial queue)
-  ├─ every frame ────────────────► AVAssetWriter ─► video.mp4
+  ├─ every frame ────────────────► AVAssetWriter ─► <setId>.mp4
   └─ latest frame ─► PoseEstimator (MediaPipe liveStream)
                         └─ landmarks + source timestamp
-                             ├─ raw ─────────────► SetRecorder ─► set.json
+                             ├─ raw ─────────────► SetRecorder ─► <setId>.json
                              └─ One Euro filter ─► SkeletonOverlay
                                                  └─ RepSegmenter ─► HUD, reps[]
 ```
@@ -88,7 +88,7 @@ The local package holds all logic that doesn't touch hardware. Its tests run wit
 
 ## Data format
 
-Each set is a folder: `sets/<setId>/set.json` plus an optional `video.mp4`.
+Each set is a folder: `sets/<setId>/<setId>.json` plus an optional `<setId>.mp4`. The filenames carry the ID because the Share button sends files without their folder.
 
 ```jsonc
 {
