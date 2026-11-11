@@ -46,6 +46,12 @@ struct SetSetupSheet: View {
                 } footer: {
                     Text("Only turn this on if the participant agreed to video for labeling. Landmarks are always saved.")
                 }
+
+                Section {
+                    Toggle("Coach during this set", isOn: $model.setup.coachDuringSet)
+                } footer: {
+                    Text("Leave off for participant data. Spoken cues change how people move. The rules still run and are saved either way.")
+                }
             }
             .navigationTitle("New Set")
             .navigationBarTitleDisplayMode(.inline)

@@ -8,6 +8,8 @@ struct SkeletonOverlay: View {
     let pose: PoseFrame?
     let rotationAngle: Double
     let layer: AVCaptureVideoPreviewLayer
+    /// Replaces green on well-tracked bones, to flag a rep with an error.
+    var highlight: Color?
 
     var body: some View {
         Canvas { context, _ in
@@ -19,7 +21,7 @@ struct SkeletonOverlay: View {
                 path.move(to: point(for: a))
                 path.addLine(to: point(for: b))
                 let isReliable = min(a.visibility, b.visibility) >= Self.minVisibility
-                context.stroke(path, with: .color(isReliable ? .green : .yellow.opacity(0.4)), lineWidth: 3)
+                context.stroke(path, with: .color(isReliable ? highlight ?? .green : .yellow.opacity(0.4)), lineWidth: 3)
             }
             for joint in Joint.allCases where joint != .nose {
                 let landmark = pose.landmarks[joint.rawValue]

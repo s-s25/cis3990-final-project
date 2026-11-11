@@ -12,21 +12,19 @@ struct LiveView: View {
             Color.black.ignoresSafeArea()
             CameraPreview(layer: model.previewLayer)
                 .ignoresSafeArea()
-            SkeletonOverlay(
-                pose: model.snapshot.pose,
-                rotationAngle: model.snapshot.rotationAngle,
-                layer: model.previewLayer
-            )
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
+            LiveSkeleton(model: model)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
 
             VStack(spacing: 8) {
-                topBar
+                LiveTopBar(model: model)
                 messages
                 Spacer()
+                feedback
                 controls
             }
             .padding(12)
+            .animation(.easeOut(duration: 0.2), value: model.repFeedback)
 
             if case .countdown(let seconds) = model.recordingState {
                 countdown(seconds)
@@ -46,29 +44,25 @@ struct LiveView: View {
         }
     }
 
-    private var topBar: some View {
-        HStack(alignment: .top) {
-            MetricsHUD(snapshot: model.snapshot)
-            Spacer()
-            VStack(spacing: 0) {
-                Text("\(model.snapshot.repCount)")
-                    .font(.system(size: 56, weight: .bold, design: .rounded).monospacedDigit())
-                Text("reps")
-                    .font(.caption)
-            }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 8))
-        }
-    }
-
     @ViewBuilder
     private var messages: some View {
         if let error = model.errorMessage {
             banner(error, color: .red)
         } else if let status = model.statusMessage {
             banner(status, color: .blue)
+        }
+    }
+
+    @ViewBuilder
+    private var feedback: some View {
+        if let feedback = model.repFeedback {
+            Text(feedback.text)
+                .font(.title2.bold())
+                .foregroundStyle(.white)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 10)
+                .background((feedback.cue == nil ? Color.green : .red).opacity(0.85), in: Capsule())
+                .transition(.opacity)
         }
     }
 
@@ -116,18 +110,22 @@ struct LiveView: View {
 
     private var settingsMenu: some View {
         Menu {
+            // Inline, so switching models for a speed comparison takes one tap once the menu is open.
+            Section("Pose model") {
+                Picker("Pose model", selection: $model.model) {
+                    ForEach(PoseModel.allCases) { Text($0.displayName).tag($0) }
+                }
+                .pickerStyle(.inline)
+            }
             Picker("Camera", selection: $model.cameraPosition) {
                 ForEach(CameraPosition.allCases) { Text($0.displayName).tag($0) }
-            }
-            .pickerStyle(.menu)
-            Picker("Pose model", selection: $model.model) {
-                ForEach(PoseModel.allCases) { Text($0.displayName).tag($0) }
             }
             .pickerStyle(.menu)
             Picker("Processor", selection: $model.accelerator) {
                 ForEach(PoseAccelerator.allCases) { Text($0.displayName).tag($0) }
             }
             .pickerStyle(.menu)
+            Toggle("Live feedback", isOn: $model.feedbackEnabled)
             if model.view == .front {
                 Picker("Front signal", selection: $model.frontVariant) {
                     ForEach(FrontSignalVariant.allCases) { Text($0.displayName).tag($0) }
@@ -185,5 +183,42 @@ struct LiveView: View {
             .foregroundStyle(.white)
             .shadow(radius: 8)
             .allowsHitTesting(false)
+    }
+}
+
+// The views below read `snapshot`, which changes on every pose result. Keeping those reads out of `LiveView`
+// stops the controls and the settings menu from rebuilding about 30 times a second, which made the menu drop taps.
+
+private struct LiveSkeleton: View {
+    let model: LiveViewModel
+
+    var body: some View {
+        SkeletonOverlay(
+            pose: model.snapshot.pose,
+            rotationAngle: model.snapshot.rotationAngle,
+            layer: model.previewLayer,
+            highlight: model.repFeedback?.cue == nil ? nil : .red
+        )
+    }
+}
+
+private struct LiveTopBar: View {
+    let model: LiveViewModel
+
+    var body: some View {
+        HStack(alignment: .top) {
+            MetricsHUD(snapshot: model.snapshot)
+            Spacer()
+            VStack(spacing: 0) {
+                Text("\(model.snapshot.repCount)")
+                    .font(.system(size: 56, weight: .bold, design: .rounded).monospacedDigit())
+                Text("reps")
+                    .font(.caption)
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 8))
+        }
     }
 }

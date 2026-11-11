@@ -95,6 +95,23 @@ public enum FormError: String, Codable, CaseIterable, Sendable, Identifiable {
         }
     }
 
+    /// The coaching cue from the taxonomy, spoken after a rep with this error.
+    public var spokenCue: String {
+        switch self {
+        case .squatKneeValgus: "Push your knees out"
+        case .squatForwardLean: "Keep your chest up"
+        case .squatHeelsLift: "Keep your heels down"
+        case .squatInsufficientDepth: "Go a little lower"
+        case .pushupHipsSag: "Lift your hips"
+        case .pushupHipsPike: "Lower your hips"
+        case .pushupElbowFlare: "Tuck your elbows"
+        case .pushupPartialROM: "Go all the way down"
+        case .situpNeckPull: "Relax your neck"
+        case .situpFeetLift: "Keep your feet down"
+        case .situpPartialROM: "Come all the way up"
+        }
+    }
+
     public static func errors(for exercise: Exercise) -> [FormError] {
         allCases.filter { $0.exercise == exercise }.sorted { $0.priority < $1.priority }
     }

@@ -16,6 +16,15 @@ struct SetSetup {
     var intent = SetIntent.correct
     var intendedErrors = Set<FormError>()
     var saveVideo = false
+    /// Off by default: cues change how people move, which would skew participant data.
+    var coachDuringSet = false
+}
+
+/// What the screen shows for a moment after a rep.
+struct RepFeedback: Equatable {
+    var cue: FormError?
+
+    var text: String { cue?.spokenCue ?? "No errors seen" }
 }
 
 @Observable
@@ -28,6 +37,9 @@ final class LiveViewModel {
     var statusMessage: String?
     var recordingState = RecordingState.idle
     var setup = SetSetup()
+    /// Cues while not recording, for practice and demos.
+    var feedbackEnabled = true
+    var repFeedback: RepFeedback?
 
     var exercise = Exercise.squat { didSet { applySegmentation() } }
     var view = CameraView.front { didSet { applySegmentation() } }
@@ -44,6 +56,8 @@ final class LiveViewModel {
     @ObservationIgnored private var rotationCoordinator: AVCaptureDevice.RotationCoordinator?
     @ObservationIgnored private var rotationObservations: [NSKeyValueObservation] = []
     @ObservationIgnored private var countdownTask: Task<Void, Never>?
+    @ObservationIgnored private var feedbackClearTask: Task<Void, Never>?
+    @ObservationIgnored private let coach = SpeechCoach()
     @ObservationIgnored private var hasStarted = false
 
     var isBusy: Bool { recordingState != .idle }
@@ -66,6 +80,11 @@ final class LiveViewModel {
                 self?.snapshot = snapshot
             }
         }
+        pipeline.onAssessment = { [weak self] assessment in
+            DispatchQueue.main.async {
+                self?.present(assessment)
+            }
+        }
         pipeline.onError = { [weak self] message in
             Self.logger.error("\(message, privacy: .public)")
             DispatchQueue.main.async {
@@ -85,6 +104,7 @@ final class LiveViewModel {
 
     func resetCount() {
         pipeline.resetCount()
+        coach.reset()
     }
 
     /// A set can't continue once the camera is interrupted, so keep what was captured.
@@ -125,8 +145,7 @@ final class LiveViewModel {
                 Result {
                     let directory = try store.prepareDirectory(setId: outcome.record.setId)
                     try store.save(outcome.record, in: directory)
-                    let reps = outcome.record.reps.count
-                    return outcome.warning ?? "Saved \(reps) rep\(reps == 1 ? "" : "s")."
+                    return [outcome.warning, Self.summary(of: outcome.record)].compactMap { $0 }.joined(separator: " ")
                 }
             }
             DispatchQueue.main.async {
@@ -171,9 +190,44 @@ final class LiveViewModel {
             appBuild: Self.appBuild(),
             startedAt: Date(),
             saveVideo: setup.saveVideo,
+            feedbackEnabled: setup.coachDuringSet,
             directory: directory
         ))
+        coach.reset()
         recordingState = .recording
+    }
+
+    /// Shows and speaks a rep's result, if coaching is on for the current mode.
+    private func present(_ assessment: RepAssessment) {
+        let isCoaching = recordingState == .recording ? setup.coachDuringSet : feedbackEnabled
+        // A rep where every error was "can't tell" says nothing worth showing.
+        let judgedAny = assessment.verdicts.values.contains { $0 != .cantTell }
+        guard isCoaching, judgedAny else { return }
+
+        repFeedback = RepFeedback(cue: assessment.cue)
+        if let cue = assessment.cue {
+            coach.speak(cue)
+        }
+        feedbackClearTask?.cancel()
+        feedbackClearTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            if Task.isCancelled { return }
+            self?.repFeedback = nil
+        }
+    }
+
+    /// The end-of-set message: rep count, then how often the rules flagged each error.
+    nonisolated private static func summary(of record: SetRecord) -> String {
+        let reps = record.reps.count
+        let saved = "Saved \(reps) rep\(reps == 1 ? "" : "s")."
+        guard !record.assessments.isEmpty else { return saved }
+        let flagged = FormError.errors(for: record.exercise).compactMap { error -> String? in
+            let count = record.assessments.count { $0.verdicts[error] == .present }
+            return count > 0 ? "\(error.displayName) ×\(count)" : nil
+        }
+        return flagged.isEmpty
+            ? "\(saved) Rules flagged no errors."
+            : "\(saved) Rules flagged: \(flagged.joined(separator: ", "))."
     }
 
     private func applySegmentation() {

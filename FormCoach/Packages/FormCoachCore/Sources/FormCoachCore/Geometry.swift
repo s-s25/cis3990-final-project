@@ -15,12 +15,30 @@ public struct Point3: Equatable, Sendable {
         Point3(x: a.x - b.x, y: a.y - b.y, z: a.z - b.z)
     }
 
+    static func * (a: Point3, scale: Double) -> Point3 {
+        Point3(x: a.x * scale, y: a.y * scale, z: a.z * scale)
+    }
+
     func dot(_ other: Point3) -> Double {
         x * other.x + y * other.y + z * other.z
     }
 
+    func cross(_ other: Point3) -> Point3 {
+        Point3(
+            x: y * other.z - z * other.y,
+            y: z * other.x - x * other.z,
+            z: x * other.y - y * other.x
+        )
+    }
+
     var length: Double {
         dot(self).squareRoot()
+    }
+
+    /// Nil for a zero-length vector.
+    var normalized: Point3? {
+        let length = length
+        return length > 1e-9 ? self * (1 / length) : nil
     }
 
     static func midpoint(_ a: Point3, _ b: Point3) -> Point3 {

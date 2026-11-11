@@ -13,6 +13,7 @@ struct MetricsHUD: View {
             row("Signal", snapshot.signal.map { String(format: "%.2f", $0) } ?? "–")
             row("Progress", String(format: "%.2f", snapshot.progress))
             row("Phase", snapshot.phase.rawValue)
+            row("Feedback", snapshot.feedbackLatencyMs.map { String(format: "%.0f ms", $0) } ?? "–")
         }
         .font(.caption.monospaced())
         .foregroundStyle(.white)

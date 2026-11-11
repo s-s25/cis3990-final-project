@@ -294,12 +294,19 @@ private func runReps(
             appBuild: "1.0 (1)",
             startedAt: Date(timeIntervalSince1970: 1_800_000_000),
             hasVideo: true,
+            feedbackEnabled: false,
             frames: [
                 .init(ptsMs: 0, landmarks: emptyPose(), world: emptyPose()),
                 .init(ptsMs: 33, landmarks: nil, world: nil),
             ],
             reps: [RepRecord(index: 0, startPtsMs: 0, bottomPtsMs: 500, endPtsMs: 1000)],
+            assessments: [RepAssessment(
+                repIndex: 0,
+                verdicts: [.squatKneeValgus: .present, .squatForwardLean: .cantTell],
+                cue: .squatKneeValgus
+            )],
             segmenterConfig: .init(signal: config, thresholds: RepThresholds(), smoothing: .init()),
+            ruleConfig: FormRuleThresholds(),
             runtimeSummary: .init(framesCaptured: 2, framesWithPose: 1, videoFramesDropped: 0, meanInferenceMs: 25, thermalPeak: "nominal")
         )
     }
@@ -311,9 +318,14 @@ private func runReps(
 
     @Test func jsonMatchesTheDocumentedShape() throws {
         let object = try #require(JSONSerialization.jsonObject(with: sample().encoded()) as? [String: Any])
-        #expect(object["schemaVersion"] as? Int == 1)
+        #expect(object["schemaVersion"] as? Int == 2)
         #expect(object["exercise"] as? String == "squat")
         #expect(object["intendedErrors"] as? [String] == ["squat_knee_valgus"])
+        let assessments = try #require(object["assessments"] as? [[String: Any]])
+        let verdicts = try #require(assessments[0]["verdicts"] as? [String: String])
+        #expect(verdicts == ["squat_knee_valgus": "present", "squat_forward_lean": "cant_tell"])
+        #expect(assessments[0]["cue"] as? String == "squat_knee_valgus")
+        #expect(assessments[0]["decisionLatencyMs"] is NSNull)
         let frames = try #require(object["frames"] as? [[String: Any]])
         let landmarks = try #require(frames[0]["landmarks"] as? [[Double]])
         #expect(landmarks.count == 33)
