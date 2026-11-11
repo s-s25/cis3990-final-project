@@ -13,6 +13,8 @@ nonisolated struct LiveSnapshot: Sendable {
     var progress = 0.0
     var phase = RepPhase.rest
     var repCount = 0
+    /// For the latest rep, from capture of its last frame to the rules' decision.
+    var feedbackLatencyMs: Double?
 }
 
 nonisolated struct SegmentationSettings: Equatable, Sendable {
@@ -37,6 +39,7 @@ nonisolated struct RecordingRequest: Sendable {
     var appBuild: String
     var startedAt: Date
     var saveVideo: Bool
+    var feedbackEnabled: Bool
     var directory: URL
 }
 
@@ -76,6 +79,7 @@ nonisolated final class FramePipeline: @unchecked Sendable {
         var framesCaptured = 0
         var frames: [SetRecord.Frame] = []
         var reps: [RepRecord] = []
+        var assessments: [RepAssessment] = []
         var inferenceTotalMs = 0.0
         var inferenceCount = 0
         var thermalPeak = ProcessInfo.ThermalState.nominal
@@ -86,6 +90,8 @@ nonisolated final class FramePipeline: @unchecked Sendable {
 
     let queue = DispatchQueue(label: "formcoach.pipeline", qos: .userInteractive)
     var onSnapshot: (@Sendable (LiveSnapshot) -> Void)?
+    /// Called once per completed rep with the rules' verdicts.
+    var onAssessment: (@Sendable (RepAssessment) -> Void)?
     var onError: (@Sendable (String) -> Void)?
 
     private var estimator: (any PoseEstimating)?
@@ -97,7 +103,10 @@ nonisolated final class FramePipeline: @unchecked Sendable {
     private var smoother = PoseSmoother()
     private var segmenter: RepSegmenter
     private var extractor: RepSignalExtractor?
+    private var rules: FormRules?
     private var extractorAspect = 0.0
+    /// Smoothed poses covering the longest allowed rep, for the rules to read when a rep ends.
+    private var recentPoses: [PoseSample] = []
 
     private var snapshot = LiveSnapshot()
     private var lastFrameTime: CFTimeInterval?
@@ -225,8 +234,16 @@ nonisolated final class FramePipeline: @unchecked Sendable {
 
         let time = Double(estimate.timestampMs) / 1000
         let smoothed = estimate.frame.map { smoother.smooth($0, at: time) }
+        if let smoothed {
+            remember(PoseSample(ptsMs: Int64(estimate.timestampMs), pose: smoothed))
+        }
         let update = segment(smoothed, timestampMs: estimate.timestampMs, width: sent.width, height: sent.height)
-        record(estimate: estimate, update: update, inferenceMs: inferenceMs)
+        let assessment = update.completedRep.flatMap(assess)
+        record(estimate: estimate, update: update, assessment: assessment, inferenceMs: inferenceMs)
+        if let assessment {
+            snapshot.feedbackLatencyMs = assessment.decisionLatencyMs
+            onAssessment?(assessment)
+        }
 
         snapshot.pose = smoothed
         snapshot.rotationAngle = sent.rotationAngle
@@ -244,18 +261,39 @@ nonisolated final class FramePipeline: @unchecked Sendable {
     private func rebuildSegmentation() {
         segmenter = RepSegmenter(config: settings.signalConfig)
         extractor = nil
+        rules = nil
         extractorAspect = 0
+        recentPoses = []
         smoother.reset()
+        snapshot.feedbackLatencyMs = nil
     }
 
     private func segment(_ pose: PoseFrame?, timestampMs: Int, width: Int, height: Int) -> SegmenterUpdate {
         let aspect = Double(width) / Double(max(height, 1))
         if extractor == nil || aspect != extractorAspect {
             extractor = RepSignalExtractor(config: settings.signalConfig, imageAspect: aspect)
+            rules = FormRules(exercise: settings.exercise, view: settings.view, imageAspect: aspect)
             extractorAspect = aspect
         }
         let signal = pose.flatMap { extractor?.value(for: $0) }
         return segmenter.process(signal: signal, ptsMs: Int64(timestampMs))
+    }
+
+    private func remember(_ sample: PoseSample) {
+        recentPoses.append(sample)
+        let cutoff = sample.ptsMs - Int64((segmenter.thresholds.maxRepSeconds + 1) * 1000)
+        if let keep = recentPoses.firstIndex(where: { $0.ptsMs >= cutoff }), keep > 0 {
+            recentPoses.removeFirst(keep)
+        }
+    }
+
+    private func assess(_ rep: RepRecord) -> RepAssessment? {
+        guard let rules else { return nil }
+        var assessment = rules.assess(rep: rep, samples: recentPoses)
+        // Capture timestamps are on the host clock, so this spans pose inference, queueing, and the rules.
+        let nowMs = CMClockGetTime(CMClockGetHostTimeClock()).seconds * 1000
+        assessment.decisionLatencyMs = max(0, nowMs - Double(rep.endPtsMs))
+        return assessment
     }
 
     // MARK: - Recording
@@ -288,7 +326,7 @@ nonisolated final class FramePipeline: @unchecked Sendable {
         active = recording
     }
 
-    private func record(estimate: PoseEstimate, update: SegmenterUpdate, inferenceMs: Double) {
+    private func record(estimate: PoseEstimate, update: SegmenterUpdate, assessment: RepAssessment?, inferenceMs: Double) {
         guard var recording = active, let startMs = recording.startMs, estimate.timestampMs >= startMs else { return }
 
         recording.frames.append(SetRecord.Frame(
@@ -306,6 +344,9 @@ nonisolated final class FramePipeline: @unchecked Sendable {
             rep.bottomPtsMs -= offset
             rep.endPtsMs -= offset
             recording.reps.append(rep)
+            if let assessment {
+                recording.assessments.append(assessment)
+            }
         }
         active = recording
     }
@@ -325,13 +366,16 @@ nonisolated final class FramePipeline: @unchecked Sendable {
             appBuild: request.appBuild,
             startedAt: request.startedAt,
             hasVideo: recording.writer != nil,
+            feedbackEnabled: request.feedbackEnabled,
             frames: recording.frames,
             reps: recording.reps,
+            assessments: recording.assessments,
             segmenterConfig: SetRecord.SegmenterConfig(
                 signal: segmenter.config,
                 thresholds: segmenter.thresholds,
                 smoothing: smoother.parameters
             ),
+            ruleConfig: rules?.thresholds ?? FormRuleThresholds(),
             runtimeSummary: SetRecord.RuntimeSummary(
                 framesCaptured: recording.framesCaptured,
                 framesWithPose: recording.frames.count(where: { $0.landmarks != nil }),

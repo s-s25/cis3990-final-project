@@ -34,3 +34,31 @@
 | 1 | `situp_neck_pull` | Pulling on the neck | Hands are behind the head and the head is visibly pulled forward, chin toward chest, ahead of the torso | Hands touching the head with the neck staying neutral | "Relax your neck" | Moderate | Moderate |
 | 2 | `situp_feet_lift` | Feet lifting | A foot visibly leaves the floor during the rep | Toes shifting with the heel still down | "Keep your feet down" | Poor | Good |
 | 3 | `situp_partial_rom` | Incomplete range of motion | The torso doesn't get close to upright at the top, or the shoulders don't return to the floor | Torso a little short of vertical, with the elbows reaching the knees | "Come all the way up" | Moderate | Good |
+
+## Rule-based baseline
+
+The app checks every finished rep against these rules (`FormRules` in `FormCoachCore`), speaks the cue for the highest-priority error found, and saves every verdict with the set. This is the baseline the trained classifier is compared with in Milestone 3.
+
+- Each verdict is **present**, **absent**, or **can't tell**, matching the labels.
+- `squat_heels_lift` is switched off and always reports **can't tell**. On the team's first side-view sets (November 10) it flagged all 24 reps while the heels stayed flat in the video.
+- An error is only judged from the views rated Good or Moderate above. From a Poor view it's always **can't tell**.
+- It's also **can't tell** when the joints a rule needs were visible in less than half of the rep's frames.
+- Side views measure in the image. Front views use MediaPipe's 3D landmarks, since a head-on camera loses depth.
+- An error must last at least 0.2 s within the rep. Depth and range checks use the deepest or highest point held for 0.1 s.
+- Thresholds are starting estimates in `FormRuleThresholds`, saved in each set's `ruleConfig`. Tune them against the labels and record changes here.
+
+| ID | Judged from | Flagged when | Starting threshold |
+|---|---|---|---|
+| `squat_knee_valgus` | Front | A knee sits inside the line from its hip to its ankle | 0.2 shoulder widths |
+| `squat_forward_lean` | Side | Torso angle from vertical | Over 45° |
+| `squat_heels_lift` | Off | Heel-to-toe line rises above its flattest angle in the rep | Over 12°, too noisy so far |
+| `squat_insufficient_depth` | Side | Thigh still above horizontal at the deepest point | Over 20° |
+| `pushup_hips_sag` | Side | Hip below the line from shoulder to ankle | 0.07 body lengths |
+| `pushup_hips_pike` | Side | Hip above that line | 0.08 body lengths |
+| `pushup_elbow_flare` | Front | Upper arm angle from the torso, in the plane of the back, near the bottom | Over 75° |
+| `pushup_partial_rom` | Both | Elbow doesn't bend below the bottom limit, or doesn't straighten past the top limit | 100° and 155° |
+| `situp_neck_pull` | Both | Hands within reach of the head, and the neck bends forward from the torso | Wrist within 0.25 m of the nose; over 35° beyond the rep's most neutral point |
+| `situp_feet_lift` | Side | Ankle rises off its resting height | 0.15 shin lengths |
+| `situp_partial_rom` | Both | Torso doesn't get high enough at the top, or low enough at the bottom | 60° and 25° above horizontal |
+
+The front-view sit-up rules and `pushup_elbow_flare` depend on MediaPipe's 3D estimates, and the front-view sit-up rules assume the phone is level. Expect those to be the least reliable.

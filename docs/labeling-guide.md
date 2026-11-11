@@ -55,6 +55,8 @@ Record the natural set **first**, before the participant sees any error demonstr
 
 **Using the app:** choose the exercise and view, tap **Record Set**, fill in the sheet, tap **Start**, wait for the 5-second countdown, perform the set, and tap **Stop**.
 
+Leave **Coach during this set** off for participant sets. Spoken cues change how people move, especially in natural sets. The rules still run and save their verdicts either way.
+
 ## Labeling rules
 
 Label every rep the app segmented, using the video where it exists and the skeleton otherwise.

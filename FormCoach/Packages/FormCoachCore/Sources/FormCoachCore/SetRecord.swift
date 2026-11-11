@@ -2,7 +2,7 @@ import Foundation
 
 /// The on-disk format for one recorded set, read by the Python analysis tools.
 public struct SetRecord: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 1
+    public static let currentSchemaVersion = 2
 
     public struct Capture: Codable, Equatable, Sendable {
         public var camera: String
@@ -109,9 +109,14 @@ public struct SetRecord: Codable, Equatable, Sendable {
     public var appBuild: String
     public var startedAt: Date
     public var hasVideo: Bool
+    /// Whether the participant heard and saw cues during the set, which changes how they move.
+    public var feedbackEnabled: Bool
     public var frames: [Frame]
     public var reps: [RepRecord]
+    /// The rule baseline's verdicts, one per rep, matched by `repIndex`.
+    public var assessments: [RepAssessment]
     public var segmenterConfig: SegmenterConfig
+    public var ruleConfig: FormRuleThresholds
     public var runtimeSummary: RuntimeSummary
 
     public init(
@@ -127,9 +132,12 @@ public struct SetRecord: Codable, Equatable, Sendable {
         appBuild: String,
         startedAt: Date,
         hasVideo: Bool,
+        feedbackEnabled: Bool,
         frames: [Frame],
         reps: [RepRecord],
+        assessments: [RepAssessment],
         segmenterConfig: SegmenterConfig,
+        ruleConfig: FormRuleThresholds,
         runtimeSummary: RuntimeSummary
     ) {
         self.schemaVersion = Self.currentSchemaVersion
@@ -145,9 +153,12 @@ public struct SetRecord: Codable, Equatable, Sendable {
         self.appBuild = appBuild
         self.startedAt = startedAt
         self.hasVideo = hasVideo
+        self.feedbackEnabled = feedbackEnabled
         self.frames = frames
         self.reps = reps
+        self.assessments = assessments
         self.segmenterConfig = segmenterConfig
+        self.ruleConfig = ruleConfig
         self.runtimeSummary = runtimeSummary
     }
 

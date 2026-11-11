@@ -17,7 +17,8 @@ Neither dataset replaces our own recordings. No public dataset here has labeled 
 
 ## Penn Action
 
-- **Contents:** 2,326 video sequences across 15 actions, including `push_ups`, `sit_ups`, and `squats`. Annotations include the action, a coarse viewpoint, 2D joints with visibility, bounding boxes, and a train/test flag.
+- **Contents:** 2,326 video sequences across 15 actions. Annotations include the action, a coarse viewpoint, 2D joints with visibility, bounding boxes, and a train/test flag.
+- **Our exercises:** 231 `squat`, 211 `pushup`, and 100 `situp` sequences, split about evenly between train and test. The label files use these names; the dataset's README spells them `squats`, `push_ups`, and `sit_ups`.
 - **Download:** [`Penn_Action.tar.gz`](https://www.cis.upenn.edu/~kostas/Penn_Action.tar.gz), confirmed available, 3.24 GB.
 - **License:** none found on the [project page](https://dreamdragon.github.io/PennAction). Confirm terms before redistributing anything derived from it; it's reasonable to cite for coursework.
 - **Limits:** no form labels, and clips are not guaranteed to contain complete reps.

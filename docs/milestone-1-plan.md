@@ -117,6 +117,12 @@ Each set is a folder: `sets/<setId>/<setId>.json` plus an optional `<setId>.mp4`
 
 `ptsMs` is relative to the first video frame. Labels go in separate per-labeler files in Milestone 2, so neither labeler sees the other's work.
 
+**Schema version 2** (Milestone 2) adds three fields:
+
+- `assessments`: one entry per rep with `repIndex`, `verdicts` (error ID to `present`, `absent`, or `cant_tell`), the spoken `cue` or null, and `decisionLatencyMs`.
+- `ruleConfig`: the rule thresholds used, described in `error-taxonomy.md`.
+- `feedbackEnabled`: whether the participant heard and saw cues during the set.
+
 ## Rep segmentation
 
 A per-exercise, per-view state machine: `top → descending → bottom → ascending → top`, with hysteresis, a minimum rep duration, and low-visibility frames ignored.

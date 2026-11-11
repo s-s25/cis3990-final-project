@@ -1,41 +1,63 @@
 # Milestone 1 Rep Segmentation Results
 
-**Status:** not yet run. This needs a physical iPhone and real exercise sets.
+**Status:** first run, one person, about 5 reps per set. Squats pass in both views; push-ups over-count when getting into and out of position; sit-ups and Andrew's sets are still to do. Treat these numbers as preliminary.
 
 ## Method
 
 Each teammate performs at least 10 reps of each exercise in each view, including a few intentionally shallow reps. Count reps by hand and compare with the app's count. Accuracy for a row is `1 - |app - actual| / actual`. The target is at least 95%.
 
-- Device and iOS version:
-- Pose model and processor:
-- Date:
+For this run, actual reps were counted from each set's video. `analysis/review_sets.py` draws the movement trace with the app's reps shaded, plus the bottom frame of every rep with its recorded skeleton.
+
+- Device and iOS version: iPhone 16 Pro Max (iPhone17,2), iOS 27.0.1, selfie camera, portrait 720×1280
+- Pose model and processor: Heavy on GPU for all rows except one side-squat set on Full
+- Date: November 10, 2026
+
+Of 11 recorded sets, 7 are used. The 4 left out are setup or false starts: one with a second person walking through, two aborted push-up attempts, and one partial sit-up.
 
 ## Results
 
 | Exercise | View | Signal | Person | Actual reps | App reps | Accuracy | Notes |
 |---|---|---|---|---|---|---|---|
-| Squat | Front | Displacement | | | | | |
-| Squat | Front | 3D angle | | | | | |
-| Squat | Side | Knee angle | | | | | |
-| Push-up | Front | Displacement | | | | | |
-| Push-up | Front | 3D angle | | | | | |
-| Push-up | Side | Elbow angle | | | | | |
-| Sit-up | Front | Displacement | | | | | |
-| Sit-up | Front | 3D angle | | | | | |
-| Sit-up | Side | Hip angle | | | | | |
+| Squat | Front | Displacement | Stephen | 12 | 12 | 100% | 2 sets, one with deliberate knee valgus. About 15 s of setup before the reps added no false counts |
+| Squat | Front | 3D angle | | | | | Not run |
+| Squat | Side | Knee angle | Stephen | 24 | 24 | 100% | 4 sets, including deliberate shallow and forward-lean reps |
+| Push-up | Front | Displacement | | | | | Not run |
+| Push-up | Front | 3D angle | | | | | Not run |
+| Push-up | Side | Elbow angle | Stephen | 5 | 7 | 60% | Getting down into position and standing up each counted as a rep. Fix: only count while the body is near horizontal |
+| Sit-up | Front | Displacement | | | | | Not run |
+| Sit-up | Front | 3D angle | | | | | Not run |
+| Sit-up | Side | Hip angle | | | | | Not run |
 
 Report any combination below 95% with its cause; front-view failures are an input to the viewpoint study.
 
+**Landmarks line up with the video.** On every set used, the recorded skeleton drawn at a rep's timestamp sits on the body in the video frame at that time.
+
 ## Pose model performance
 
-Read these from the HUD after about a minute of steady tracking.
+Measured from each set's saved runtime summary, not the HUD. "FPS" is pose results per second; the camera runs at 30.
 
 | Model | Processor | FPS | Inference (ms) | Thermal state | Notes |
 |---|---|---|---|---|---|
-| Lite | GPU | | | | |
-| Full | GPU | | | | |
-| Heavy | GPU | | | | |
-| Full | CPU | | | | |
+| Lite | GPU | | | | Not run |
+| Full | GPU | 30 | 15.7 | Nominal | 1 set, 44 s |
+| Heavy | GPU | 20–26 (median 23.6) | 23.5–29.0 (median 25.3) | Nominal | 6 sets, 14–47 s each |
+| Full | CPU | | | | Not run |
+
+## Feedback latency
+
+From capture of the frame that ended a rep to the rules' decision, across 43 reps: median 72 ms, 95th percentile 83 ms, maximum 86 ms. The proposal's target is 0.5 s. This excludes the time to start speaking.
+
+## Rule checks
+
+From the same sets, judged against the video. Only a few reps per error, so these are spot checks, not accuracy figures.
+
+| Error | What happened |
+|---|---|
+| `squat_insufficient_depth` | Flagged both shallow reps in the deliberate set and none of its three full reps. Flagged 2 of 13 reps in correct sets, both the irregular last reps of one set. Also flagged 5 of 6 forward-lean reps, which were shallow too |
+| `squat_forward_lean` | Flagged 5 of 6 deliberate-lean reps. Also flagged 3 of 13 reps in correct sets; one of those was a real forward bend, the others deep squats with a moderate lean |
+| `squat_heels_lift` | Flagged all 24 side-view reps while the heels stayed flat. Switched off |
+| `squat_knee_valgus` | Flagged none of the 5 deliberate-valgus reps, and none of 7 correct ones. Needs a different measure or threshold |
+| Push-up rules | On 5 real push-ups: hips piked on 1, partial range on 2. Not verified; the body is small in a portrait frame |
 
 ## Threshold changes
 
@@ -43,4 +65,4 @@ Starting values are in `RepSignalConfig.standard` and `RepThresholds`. Record an
 
 | Exercise and view | Setting | From | To | Why |
 |---|---|---|---|---|
-| | | | | |
+| Squat, side | `squat_heels_lift` rule | On, 12° | Off | Flagged every rep with flat heels (November 10 sets) |
