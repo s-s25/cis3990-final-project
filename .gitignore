@@ -8,9 +8,16 @@
 data/
 
 
+# Python
+
+.venv/
+__pycache__/
+
+
 # Xcode & macOS
 
 .DS_Store
+~$*
 xcuserdata/
 DerivedData/
 .build/
