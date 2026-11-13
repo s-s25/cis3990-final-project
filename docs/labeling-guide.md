@@ -6,7 +6,7 @@ Error definitions live in [error-taxonomy.md](error-taxonomy.md). Record real da
 
 - [ ] Confirm with the instructor that the study is approved as designed, including whether IRB review applies. Retaining video is the main question to raise.
 - [ ] Choose the private team folder for video, accessible only to Stephen and Andrew.
-- [ ] Prepare a consent form that covers the items below.
+- [ ] Agree on the consent form. A draft is in [consent-form.md](consent-form.md); it changes if the instructor's answer does.
 
 ## Consent and video handling
 
@@ -57,9 +57,23 @@ Record the natural set **first**, before the participant sees any error demonstr
 
 Leave **Coach during this set** off for participant sets. Spoken cues change how people move, especially in natural sets. The rules still run and save their verdicts either way.
 
+## Who records whom
+
+Each teammate recruits and records half of the participants, 4 to 5 each. Pseudonyms come from separate ranges so they can't collide: Stephen uses `P11` to `P15`, Andrew uses `P21` to `P25`. The team's own test sets keep `T01` and `T02`.
+
+A full session is 18 sets: 3 exercises, 2 views, and the 3 sets in the table above. Allow about 45 minutes per participant. If someone has less time, finish whole exercises rather than leaving one without a view.
+
 ## Labeling rules
 
 Label every rep the app segmented, using the video where it exists and the skeleton otherwise.
+
+Labels are made in a browser tool that runs on your own Mac. Put the exported set folders in one directory, then run this from `analysis/`:
+
+```
+.venv/bin/python label_sets.py <sets-directory> --labeler <your-name>
+```
+
+It loops each rep with the skeleton drawn on the video and shows the taxonomy's definition beside each error. It saves as you go to `labels/<setId>.<your-name>.json`, next to the sets directory. It doesn't show the rules' verdicts, the set's intended errors, or anyone else's labels.
 
 1. Label from the definitions in the taxonomy, not from the set's intended error. A deliberate set can contain other errors or fail to show the intended one.
 2. Mark every error present. If there are none, mark the rep correct.
@@ -71,7 +85,7 @@ Label every rep the app segmented, using the video where it exists and the skele
 
 - Andrew and Stephen label separately, without seeing each other's labels. Each labeler's work goes in a separate file (`labels/<setId>.<labeler>.json`, created by the Milestone 2 tool).
 - Both label at least 20% of the reps, covering every participant, exercise, and view. If time allows, label everything twice.
-- Measure agreement per error with **Cohen's kappa**. Below about 0.6, the definition needs tightening: discuss it, update the taxonomy, and relabel that error.
+- Measure agreement per error with **Cohen's kappa**, using `analysis/agreement.py <labels-directory> <labeler-a> <labeler-b>`. Below about 0.6, the definition needs tightening: discuss it, update the taxonomy, and relabel that error.
 - Settle disagreements by discussion and keep the agreed label as the final one. Report the kappa from **before** discussion.
 
 ## Train and test split

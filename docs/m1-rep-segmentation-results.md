@@ -1,6 +1,6 @@
 # Milestone 1 Rep Segmentation Results
 
-**Status:** first run, one person, about 5 reps per set. Squats pass in both views; push-ups over-count when getting into and out of position; sit-ups and Andrew's sets are still to do. Treat these numbers as preliminary.
+**Status:** first run, one person, about 5 reps per set. Squats pass in both views. Side-view push-ups over-counted live when getting into and out of position; that's fixed in code and confirmed on the recorded set, but not yet re-run on a phone. Sit-ups and Andrew's sets are still to do. Treat these numbers as preliminary.
 
 ## Method
 
@@ -23,12 +23,14 @@ Of 11 recorded sets, 7 are used. The 4 left out are setup or false starts: one w
 | Squat | Side | Knee angle | Stephen | 24 | 24 | 100% | 4 sets, including deliberate shallow and forward-lean reps |
 | Push-up | Front | Displacement | | | | | Not run |
 | Push-up | Front | 3D angle | | | | | Not run |
-| Push-up | Side | Elbow angle | Stephen | 5 | 7 | 60% | Getting down into position and standing up each counted as a rep. Fix: only count while the body is near horizontal |
+| Push-up | Side | Elbow angle | Stephen | 5 | 7 | 60% | Getting down into position and standing up each counted as a rep. Fixed on November 12, see below |
 | Sit-up | Front | Displacement | | | | | Not run |
 | Sit-up | Front | 3D angle | | | | | Not run |
 | Sit-up | Side | Hip angle | | | | | Not run |
 
 Report any combination below 95% with its cause; front-view failures are an input to the viewpoint study.
+
+**Push-up fix (November 12).** Side-view push-ups now count only while the torso is within 35° of horizontal. In the recorded sets the torso was under 20° in the plank and over 70° while standing or kneeling. Running the saved landmarks through the new code gives 5 reps for the 5 real ones, and 0 for the two aborted attempts that had counted 1 and 2. This is a replay of recorded landmarks, not a new live run, so the row above keeps the live numbers until the set is redone on a phone.
 
 **Landmarks line up with the video.** On every set used, the recorded skeleton drawn at a rep's timestamp sits on the body in the video frame at that time.
 
@@ -56,7 +58,7 @@ From the same sets, judged against the video. Only a few reps per error, so thes
 | `squat_insufficient_depth` | Flagged both shallow reps in the deliberate set and none of its three full reps. Flagged 2 of 13 reps in correct sets, both the irregular last reps of one set. Also flagged 5 of 6 forward-lean reps, which were shallow too |
 | `squat_forward_lean` | Flagged 5 of 6 deliberate-lean reps. Also flagged 3 of 13 reps in correct sets; one of those was a real forward bend, the others deep squats with a moderate lean |
 | `squat_heels_lift` | Flagged all 24 side-view reps while the heels stayed flat. Switched off |
-| `squat_knee_valgus` | Flagged none of the 5 deliberate-valgus reps, and none of 7 correct ones. Needs a different measure or threshold |
+| `squat_knee_valgus` | Flagged none of the 5 deliberate-valgus reps, and none of 7 correct ones. The rule is unchanged, because the recording doesn't show the error: at the bottom of the deliberate reps the knees were 0.88 to 1.27 times as far apart as the ankles, against 0.96 to 1.16 in the correct set, and the feet sat at the edge of the frame with low ankle confidence. Re-record with the knees clearly touching inward and the feet well inside the frame before tuning |
 | Push-up rules | On 5 real push-ups: hips piked on 1, partial range on 2. Not verified; the body is small in a portrait frame |
 
 ## Threshold changes
@@ -66,3 +68,4 @@ Starting values are in `RepSignalConfig.standard` and `RepThresholds`. Record an
 | Exercise and view | Setting | From | To | Why |
 |---|---|---|---|---|
 | Squat, side | `squat_heels_lift` rule | On, 12° | Off | Flagged every rep with flat heels (November 10 sets) |
+| Push-up, side | Torso angle for counting | No limit | Within 35° of horizontal | Getting into and out of the plank counted as reps (November 10 sets) |
