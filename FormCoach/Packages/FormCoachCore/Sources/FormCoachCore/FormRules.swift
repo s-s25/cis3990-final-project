@@ -77,6 +77,9 @@ public struct FormRuleThresholds: Codable, Equatable, Sendable {
     public var heelLiftDegrees = 12.0
     /// Thigh angle above horizontal at the deepest point; zero is a parallel squat.
     public var squatDepthThighDegrees = 20.0
+    /// Front view: the 3D knee angle must close at least this far at the deepest point. On the team's first
+    /// sets, full squats reached 52 to 69 from the front, and shallow ones seen from the side stopped near 100.
+    public var squatDepthFrontKneeDegrees = 85.0
 
     /// Hip distance below the shoulder-to-ankle line, in body lengths.
     public var hipSagBodyLengths = 0.07
@@ -101,6 +104,28 @@ public struct FormRuleThresholds: Codable, Equatable, Sendable {
     public var situpBottomTorsoDegrees = 25.0
 
     public init() {}
+
+    /// A threshold missing from an older set file keeps its default.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let fields: [(CodingKeys, WritableKeyPath<FormRuleThresholds, Double>)] = [
+            (.minVisibility, \.minVisibility), (.minTrackedFraction, \.minTrackedFraction),
+            (.errorHoldSeconds, \.errorHoldSeconds), (.rangeHoldSeconds, \.rangeHoldSeconds),
+            (.kneeValgusShoulderWidths, \.kneeValgusShoulderWidths), (.forwardLeanDegrees, \.forwardLeanDegrees),
+            (.heelLiftDegrees, \.heelLiftDegrees), (.squatDepthThighDegrees, \.squatDepthThighDegrees),
+            (.squatDepthFrontKneeDegrees, \.squatDepthFrontKneeDegrees),
+            (.hipSagBodyLengths, \.hipSagBodyLengths), (.hipPikeBodyLengths, \.hipPikeBodyLengths),
+            (.elbowFlareDegrees, \.elbowFlareDegrees), (.pushupBottomElbowDegrees, \.pushupBottomElbowDegrees),
+            (.pushupTopElbowDegrees, \.pushupTopElbowDegrees), (.handsAtHeadMeters, \.handsAtHeadMeters),
+            (.neckFlexionDegrees, \.neckFlexionDegrees), (.feetLiftShinLengths, \.feetLiftShinLengths),
+            (.situpTopTorsoDegrees, \.situpTopTorsoDegrees), (.situpBottomTorsoDegrees, \.situpBottomTorsoDegrees),
+        ]
+        for (key, path) in fields {
+            if let value = try container.decodeIfPresent(Double.self, forKey: key) {
+                self[keyPath: path] = value
+            }
+        }
+    }
 }
 
 /// Hand-written checks for each form error, run once a rep ends. This is the baseline the trained classifier is compared with.
@@ -139,6 +164,8 @@ public struct FormRules: Sendable {
 
     /// Whether the rules judge this error from this view. Follows the Good and Moderate cells of the
     /// taxonomy's viewpoint columns; Poor ones are reported as "can't tell" rather than guessed.
+    /// Squat depth is the exception: the taxonomy rates it Poor from the front, but the 3D knee angle
+    /// measured there matched the side view on the team's first sets, so it's judged to test that.
     public static func isMeasurable(_ error: FormError, from view: CameraView) -> Bool {
         switch error {
         case .squatHeelsLift:
@@ -147,9 +174,9 @@ public struct FormRules: Sendable {
             false
         case .squatKneeValgus, .pushupElbowFlare:
             view == .front
-        case .squatForwardLean, .squatInsufficientDepth, .pushupHipsSag, .pushupHipsPike, .situpFeetLift:
+        case .squatForwardLean, .pushupHipsSag, .pushupHipsPike, .situpFeetLift:
             view == .side
-        case .pushupPartialROM, .situpNeckPull, .situpPartialROM:
+        case .squatInsufficientDepth, .pushupPartialROM, .situpNeckPull, .situpPartialROM:
             true
         }
     }
@@ -186,6 +213,9 @@ public struct FormRules: Sendable {
             return judge(window, { footPitch($0, side) }) {
                 sustainedMax($0, t.errorHoldSeconds) - sustainedMin($0, t.errorHoldSeconds) > t.heelLiftDegrees
             }
+
+        case .squatInsufficientDepth where view == .front:
+            return judge(window, kneeAngle3D) { sustainedMin($0, t.rangeHoldSeconds) > t.squatDepthFrontKneeDegrees }
 
         case .squatInsufficientDepth:
             let side = clearerSide(window) { [$0.hip, $0.knee] }
@@ -284,6 +314,15 @@ public struct FormRules: Sendable {
         let hip = image(frame, side.hip)
         let knee = image(frame, side.knee)
         return degrees(atan2(knee.y - hip.y, abs(knee.x - hip.x)))
+    }
+
+    /// The knee angle from the 3D landmarks, averaged over both legs, for a head-on view where the image hides depth.
+    private func kneeAngle3D(_ frame: PoseFrame) -> Double? {
+        let angles = Side.allCases.compactMap { side -> Double? in
+            guard visible(frame, [side.hip, side.knee, side.ankle]) else { return nil }
+            return Geometry.angle(world(frame, side.hip), at: world(frame, side.knee), world(frame, side.ankle))
+        }
+        return angles.isEmpty ? nil : angles.reduce(0, +) / Double(angles.count)
     }
 
     /// The hip's distance below the shoulder-to-ankle line, in body lengths; negative when above it.

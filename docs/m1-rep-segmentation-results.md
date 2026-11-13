@@ -61,6 +61,22 @@ From the same sets, judged against the video. Only a few reps per error, so thes
 | `squat_knee_valgus` | Flagged none of the 5 deliberate-valgus reps, and none of 7 correct ones. The rule is unchanged, because the recording doesn't show the error: at the bottom of the deliberate reps the knees were 0.88 to 1.27 times as far apart as the ankles, against 0.96 to 1.16 in the correct set, and the feet sat at the edge of the frame with low ankle confidence. Re-record with the knees clearly touching inward and the feet well inside the frame before tuning |
 | Push-up rules | On 5 real push-ups: hips piked on 1, partial range on 2. Not verified; the body is small in a portrait frame |
 
+## 3D landmarks from the front
+
+The instructor suggested using MediaPipe's 3D landmarks. Every set already saves them, so this compares them with the image on the November 10 squat sets. It's one person and 12 front-view reps, so it shows a direction, not a result.
+
+| Measure | Side view | Front view |
+|---|---|---|
+| Knee angle at the bottom of a full squat, from the image | 54–67° | 95–164° on most reps, so the image can't show depth |
+| Knee angle at the bottom of a full squat, from 3D | 53–67°, within about 5° of the image | 52–69° |
+| 3D knee angle at the bottom of a deliberately shallow squat | 101–103° | No shallow front-view set yet |
+| 3D torso lean on correct reps | 35–49° | 43–58° on most reps |
+
+- **Depth from the front looks feasible.** The 3D knee angle from the front matches the side view for the same person. A front-view depth rule now flags a rep whose 3D knee angle stays over 85°. On the 12 full front-view reps it flagged none. It hasn't seen a shallow front-view rep.
+- **Rep counting with the 3D angle** gave 7 of 7 and 5 of 5 when the two front-view sets were replayed, the same as the displacement signal. Not run live.
+- **Forward lean from the front looks unreliable.** The 3D lean reads higher from the front, and most correct reps would cross the 45° limit, so it stays "can't tell".
+- **Knee valgus** looked the same in 3D for the deliberate and correct sets, though that deliberate set doesn't show the error clearly.
+
 ## Threshold changes
 
 Starting values are in `RepSignalConfig.standard` and `RepThresholds`. Record any tuning here.
@@ -68,4 +84,5 @@ Starting values are in `RepSignalConfig.standard` and `RepThresholds`. Record an
 | Exercise and view | Setting | From | To | Why |
 |---|---|---|---|---|
 | Squat, side | `squat_heels_lift` rule | On, 12° | Off | Flagged every rep with flat heels (November 10 sets) |
+| Squat, front | `squat_insufficient_depth` rule | Can't tell | 3D knee angle over 85° | The 3D knee angle from the front matched the side view (November 10 sets) |
 | Push-up, side | Torso angle for counting | No limit | Within 35° of horizontal | Getting into and out of the plank counted as reps (November 10 sets) |
