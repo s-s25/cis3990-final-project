@@ -68,6 +68,9 @@ public struct RepSignalExtractor: Sendable {
 
     /// Margin the other side must win by before switching, so the tracked limb doesn't flicker.
     private static let sideSwitchMargin = 0.15
+    /// A side-view push-up only counts while the torso is within this many degrees of horizontal, so getting
+    /// down into the plank and standing back up aren't counted. Planks measured under 20 and standing over 70.
+    private static let pushupMaxTorsoDegrees = 35.0
 
     public let config: RepSignalConfig
     private let imageAspect: Double
@@ -132,7 +135,17 @@ public struct RepSignalExtractor: Sendable {
         guard let side else { return nil }
         let (a, b, c) = angleJoints(side)
         guard isVisible(frame, [a, b, c]) else { return nil }
+        if config.exercise == .pushup, !isInPlank(frame, side) { return nil }
         return Geometry.angle(imagePoint(frame, a), at: imagePoint(frame, b), imagePoint(frame, c))
+    }
+
+    private func isInPlank(_ frame: PoseFrame, _ side: Side) -> Bool {
+        let (shoulderJoint, hipJoint): (Joint, Joint) = side == .left ? (.leftShoulder, .leftHip) : (.rightShoulder, .rightHip)
+        guard isVisible(frame, [shoulderJoint, hipJoint]) else { return false }
+        let shoulder = imagePoint(frame, shoulderJoint)
+        let hip = imagePoint(frame, hipJoint)
+        let degrees = atan2(abs(shoulder.y - hip.y), abs(shoulder.x - hip.x)) * 180 / .pi
+        return degrees <= Self.pushupMaxTorsoDegrees
     }
 
     /// Averages both sides, since a head-on view shows them equally.

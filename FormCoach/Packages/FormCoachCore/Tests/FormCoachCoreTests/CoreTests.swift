@@ -253,6 +253,38 @@ private func runReps(
         #expect(abs(value - 2) < 1e-3)
     }
 
+    /// Side-view push-up pose with the left arm bent to 90 degrees; `standing` turns the torso upright.
+    private func pushupPose(standing: Bool) -> [PoseLandmark] {
+        var landmarks = emptyPose()
+        set(.leftShoulder, 0.3, 0.5, in: &landmarks)
+        if standing {
+            set(.leftHip, 0.3, 0.8, in: &landmarks)
+        } else {
+            set(.leftHip, 0.6, 0.52, in: &landmarks)
+        }
+        set(.leftElbow, 0.3, 0.6, in: &landmarks)
+        set(.leftWrist, 0.4, 0.6, in: &landmarks)
+        for joint in [Joint.rightShoulder, .rightElbow, .rightWrist, .rightHip] {
+            landmarks[joint.rawValue].visibility = 0.1
+        }
+        return landmarks
+    }
+
+    @Test func sidePushupMeasuresElbowAngleInThePlank() throws {
+        let landmarks = pushupPose(standing: false)
+        var extractor = RepSignalExtractor(config: .standard(exercise: .pushup, view: .side), imageAspect: 1)
+        let measured = extractor.value(for: PoseFrame(landmarks: landmarks, world: landmarks))
+        let value = try #require(measured)
+        #expect(abs(value - 90) < 1e-3)
+    }
+
+    @Test func sidePushupHasNoSignalWhileUpright() {
+        // Bending the arms while standing or kneeling is how the app used to count getting into position.
+        let landmarks = pushupPose(standing: true)
+        var extractor = RepSignalExtractor(config: .standard(exercise: .pushup, view: .side), imageAspect: 1)
+        #expect(extractor.value(for: PoseFrame(landmarks: landmarks, world: landmarks)) == nil)
+    }
+
     @Test func everyExerciseAndViewHasAPositiveSpan() {
         for exercise in Exercise.allCases {
             for view in CameraView.allCases {
