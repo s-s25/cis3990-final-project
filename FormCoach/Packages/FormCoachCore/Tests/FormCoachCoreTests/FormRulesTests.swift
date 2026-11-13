@@ -114,7 +114,42 @@ private func assess(_ exercise: Exercise, _ view: CameraView, _ rep: (RepRecord,
     @Test func kneesPushedOutAreFine() {
         let result = assess(.squat, .front, frontSquat(bottomKneeX: (0.42, 0.58)))
         #expect(result.verdicts[.squatKneeValgus] == .absent)
-        #expect(result.verdicts[.squatInsufficientDepth] == .cantTell)
+        #expect(result.verdicts[.squatForwardLean] == .cantTell)
+    }
+
+    /// Front view with 3D landmarks: the thigh swings toward the camera until the knee closes to `bottomKneeDegrees`.
+    private func frontSquat3D(bottomKneeDegrees: Double) -> (RepRecord, [PoseSample]) {
+        makeRep(image: { _ in [:] }, world: { depth in
+            let bend = (180 - (180 - bottomKneeDegrees) * depth) * .pi / 180
+            var joints: [Joint: Point3] = [:]
+            for (hip, knee, ankle, x) in [(Joint.leftHip, Joint.leftKnee, Joint.leftAnkle, 0.1), (.rightHip, .rightKnee, .rightAnkle, -0.1)] {
+                joints[knee] = point(x, 0, 0)
+                joints[ankle] = point(x, 0.4, 0)
+                joints[hip] = point(x, 0.4 * cos(bend), -0.4 * sin(bend))
+            }
+            return joints
+        })
+    }
+
+    @Test func aDeepSquatFromTheFrontIsDeepEnough() {
+        let result = assess(.squat, .front, frontSquat3D(bottomKneeDegrees: 60))
+        #expect(result.verdicts[.squatInsufficientDepth] == .absent)
+    }
+
+    @Test func aShallowSquatIsFlaggedFromTheFront() {
+        let result = assess(.squat, .front, frontSquat3D(bottomKneeDegrees: 110))
+        #expect(result.verdicts[.squatInsufficientDepth] == .present)
+    }
+
+    @Test func frontDepthIsCantTellWithoutLegTracking() {
+        let rep = makeRep(visibility: 0.2, image: { _ in [:] })
+        #expect(assess(.squat, .front, rep).verdicts[.squatInsufficientDepth] == .cantTell)
+    }
+
+    @Test func olderRuleConfigsDecodeWithDefaults() throws {
+        let decoded = try JSONDecoder().decode(FormRuleThresholds.self, from: Data(#"{"forwardLeanDegrees": 50}"#.utf8))
+        #expect(decoded.forwardLeanDegrees == 50)
+        #expect(decoded.squatDepthFrontKneeDegrees == FormRuleThresholds().squatDepthFrontKneeDegrees)
     }
 
     @Test func verdictsCoverExactlyTheExercisesErrors() {

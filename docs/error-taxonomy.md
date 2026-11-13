@@ -41,7 +41,7 @@ The app checks every finished rep against these rules (`FormRules` in `FormCoach
 
 - Each verdict is **present**, **absent**, or **can't tell**, matching the labels.
 - `squat_heels_lift` is switched off and always reports **can't tell**. On the team's first side-view sets (November 10) it flagged all 24 reps while the heels stayed flat in the video.
-- An error is only judged from the views rated Good or Moderate above. From a Poor view it's always **can't tell**.
+- An error is only judged from the views rated Good or Moderate above. From a Poor view it's always **can't tell**. Squat depth is the one exception: it's judged from the front using the 3D knee angle, to test whether 3D landmarks recover what the image hides.
 - It's also **can't tell** when the joints a rule needs were visible in less than half of the rep's frames.
 - Side views measure in the image. Front views use MediaPipe's 3D landmarks, since a head-on camera loses depth.
 - An error must last at least 0.2 s within the rep. Depth and range checks use the deepest or highest point held for 0.1 s.
@@ -53,6 +53,7 @@ The app checks every finished rep against these rules (`FormRules` in `FormCoach
 | `squat_forward_lean` | Side | Torso angle from vertical | Over 45° |
 | `squat_heels_lift` | Off | Heel-to-toe line rises above its flattest angle in the rep | Over 12°, too noisy so far |
 | `squat_insufficient_depth` | Side | Thigh still above horizontal at the deepest point | Over 20° |
+| `squat_insufficient_depth` | Front | 3D knee angle doesn't close far enough at the deepest point | Over 85°, not yet tested on a shallow front-view set |
 | `pushup_hips_sag` | Side | Hip below the line from shoulder to ankle | 0.07 body lengths |
 | `pushup_hips_pike` | Side | Hip above that line | 0.08 body lengths |
 | `pushup_elbow_flare` | Front | Upper arm angle from the torso, in the plane of the back, near the bottom | Over 75° |
@@ -61,4 +62,4 @@ The app checks every finished rep against these rules (`FormRules` in `FormCoach
 | `situp_feet_lift` | Side | Ankle rises off its resting height | 0.15 shin lengths |
 | `situp_partial_rom` | Both | Torso doesn't get high enough at the top, or low enough at the bottom | 60° and 25° above horizontal |
 
-The front-view sit-up rules and `pushup_elbow_flare` depend on MediaPipe's 3D estimates, and the front-view sit-up rules assume the phone is level. Expect those to be the least reliable.
+The front-view sit-up rules, front-view squat depth, and `pushup_elbow_flare` depend on MediaPipe's 3D estimates, and the front-view sit-up rules assume the phone is level. Expect those to be the least reliable.
