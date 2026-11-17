@@ -45,6 +45,14 @@ nonisolated struct RecordingStore: Sendable {
         try FileManager.default.removeItem(at: set.directory)
     }
 
+    /// Removes a set folder that ended up with nothing in it, which the recordings list would never show.
+    func discardIfEmpty(_ directory: URL) {
+        let fileManager = FileManager.default
+        if (try? fileManager.contentsOfDirectory(atPath: directory.path))?.isEmpty == true {
+            try? fileManager.removeItem(at: directory)
+        }
+    }
+
     private func load(directory: URL) -> RecordedSet? {
         let setId = directory.lastPathComponent
         let jsonURL = directory.appending(path: Self.jsonName(setId: setId))
@@ -53,7 +61,8 @@ nonisolated struct RecordingStore: Sendable {
         else { return nil }
 
         let candidate = directory.appending(path: Self.videoName(setId: setId))
-        let videoURL = FileManager.default.fileExists(atPath: candidate.path) ? candidate : nil
+        // A video that failed partway leaves a broken file behind, which the record marks as no video.
+        let videoURL = summary.hasVideo && FileManager.default.fileExists(atPath: candidate.path) ? candidate : nil
         return RecordedSet(
             summary: summary,
             directory: directory,

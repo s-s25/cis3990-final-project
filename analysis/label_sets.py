@@ -10,6 +10,7 @@ Usage: .venv/bin/python label_sets.py <sets-directory> --labeler <name> [--label
 import argparse
 import json
 import re
+import threading
 import webbrowser
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -45,11 +46,15 @@ class Store:
         self.labeler = labeler
         self.taxonomy = load_taxonomy()
         self.paths = {path.stem: path for path in sorted(sets.glob("*/*.json"))}
+        # Each set's exercise and rep indexes, kept so that saving labels doesn't parse the whole set file again.
+        self.shapes: dict[str, tuple[str, set[int]]] = {}
+        # The page can send two saves for one set at once, and they share a temporary file.
+        self.write_lock = threading.Lock()
         self.summaries = sorted((self.summarize(path) for path in self.paths.values()), key=lambda s: s["startedAt"])
 
-    @staticmethod
-    def summarize(path: Path) -> dict:
+    def summarize(self, path: Path) -> dict:
         record = json.loads(path.read_text())
+        self.shapes[path.stem] = (record["exercise"], {rep["index"] for rep in record["reps"]})
         keys = ("setId", "participantId", "exercise", "view", "intent", "startedAt", "hasVideo")
         return {key: record[key] for key in keys} | {"reps": len(record["reps"])}
 
@@ -86,9 +91,8 @@ class Store:
         return json.loads(path.read_text()) if path.exists() else None
 
     def write_labels(self, set_id: str, body: dict) -> None:
-        record = json.loads(self.paths[set_id].read_text())
-        allowed = {error["id"] for error in self.taxonomy[record["exercise"]]}
-        rep_indexes = {rep["index"] for rep in record["reps"]}
+        exercise, rep_indexes = self.shapes[set_id]
+        allowed = {error["id"] for error in self.taxonomy[exercise]}
         reps = []
         for rep in body.get("reps", []):
             labels = rep.get("labels", {})
@@ -113,8 +117,9 @@ class Store:
         }
         self.labels.mkdir(parents=True, exist_ok=True)
         temporary = self.label_path(set_id).with_suffix(".tmp")
-        temporary.write_text(json.dumps(output, indent=1))
-        temporary.replace(self.label_path(set_id))
+        with self.write_lock:
+            temporary.write_text(json.dumps(output, indent=1))
+            temporary.replace(self.label_path(set_id))
 
 
 class Handler(BaseHTTPRequestHandler):

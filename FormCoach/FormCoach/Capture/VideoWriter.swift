@@ -39,6 +39,11 @@ nonisolated final class VideoWriter: @unchecked Sendable {
     }
 
     func finish(completion: @escaping @Sendable (Error?) -> Void) {
+        // A writer that already failed, for example on a full disk, can't be finished; AVFoundation can raise if asked to.
+        guard writer.status == .writing else {
+            completion(writer.error ?? CameraError.configurationFailed)
+            return
+        }
         input.markAsFinished()
         writer.finishWriting { [self] in
             completion(writer.status == .completed ? nil : writer.error ?? CameraError.configurationFailed)

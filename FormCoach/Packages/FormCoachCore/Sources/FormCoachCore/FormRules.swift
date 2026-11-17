@@ -470,17 +470,15 @@ public struct FormRules: Sendable {
     }
 
     private func visible(_ frame: PoseFrame, _ joints: [Joint]) -> Bool {
-        joints.allSatisfy { Double(frame.landmarks[$0.rawValue].visibility) >= thresholds.minVisibility }
+        frame.isVisible(joints, minVisibility: thresholds.minVisibility)
     }
 
     private func image(_ frame: PoseFrame, _ joint: Joint) -> Point3 {
-        let landmark = frame.landmarks[joint.rawValue]
-        return Point3(x: Double(landmark.x) * imageAspect, y: Double(landmark.y))
+        frame.imagePoint(joint, aspect: imageAspect)
     }
 
     private func world(_ frame: PoseFrame, _ joint: Joint) -> Point3 {
-        let landmark = frame.world[joint.rawValue]
-        return Point3(x: Double(landmark.x), y: Double(landmark.y), z: Double(landmark.z))
+        frame.worldPoint(joint)
     }
 
     private func degrees(_ radians: Double) -> Double {
