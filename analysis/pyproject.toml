@@ -15,3 +15,13 @@ dependencies = [
 
 [tool.uv]
 package = false
+
+# The Linux training machine has no NVIDIA GPU, so it gets the CPU build of PyTorch. PyPI's Linux build
+# would add several GB of CUDA libraries that it can't use. macOS keeps the PyPI build, which supports MPS.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
