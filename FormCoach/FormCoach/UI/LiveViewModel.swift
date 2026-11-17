@@ -59,6 +59,7 @@ final class LiveViewModel {
     @ObservationIgnored private var feedbackClearTask: Task<Void, Never>?
     @ObservationIgnored private let coach = SpeechCoach()
     @ObservationIgnored private var hasStarted = false
+    @ObservationIgnored private var recordingDirectory: URL?
 
     var isBusy: Bool { recordingState != .idle }
 
@@ -139,6 +140,7 @@ final class LiveViewModel {
         guard recordingState == .recording else { return }
         recordingState = .saving
         let store = store
+        let recordingDirectory = recordingDirectory
         // Lets the save finish if the app is sent to the background, which is one way a set gets stopped.
         let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Save set")
         pipeline.stopRecording { [weak self, camera] result in
@@ -149,6 +151,9 @@ final class LiveViewModel {
                     try store.save(outcome.record, in: directory)
                     return [outcome.warning, Self.summary(of: outcome.record)].compactMap { $0 }.joined(separator: " ")
                 }
+            }
+            if case .failure = message, let recordingDirectory {
+                store.discardIfEmpty(recordingDirectory)
             }
             DispatchQueue.main.async {
                 UIApplication.shared.endBackgroundTask(backgroundTask)
@@ -173,6 +178,7 @@ final class LiveViewModel {
             return
         }
 
+        recordingDirectory = directory
         statusMessage = nil
         camera.setRotationLocked(true)
         pipeline.startRecording(RecordingRequest(

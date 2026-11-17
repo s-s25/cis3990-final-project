@@ -48,7 +48,9 @@ struct LiveView: View {
     private var messages: some View {
         if let error = model.errorMessage {
             banner(error, color: .red)
-        } else if let status = model.statusMessage {
+        }
+        // Shown as well as an error, which stays up and would otherwise hide every later set's result.
+        if let status = model.statusMessage {
             banner(status, color: .blue)
         }
     }

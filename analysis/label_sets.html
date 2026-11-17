@@ -100,7 +100,7 @@ const $ = id => document.getElementById(id);
 const video = $("video"), canvas = $("overlay"), context = canvas.getContext("2d");
 
 let taxonomy = {}, sets = [], current = null, labels = null, repIndex = 0, focusedError = 0;
-let clock = 0, playing = true, lastTick = null, saveTimer = null;
+let clock = 0, playing = true, lastTick = null, saveTimer = null, dirty = false, openRequest = 0;
 
 async function api(path, options) {
   const response = await fetch(path, options);
@@ -141,9 +141,15 @@ function renderSets() {
 }
 
 async function openSet(setId) {
+  // A later click wins, and the set and its labels are swapped in together, so labels are never
+  // shown or saved against a different set.
+  const request = ++openRequest;
+  const [detail, saved] = await Promise.all([api(`/api/set/${setId}`), api(`/api/labels/${setId}`)]);
+  if (request !== openRequest) return;
   await flush();
-  current = await api(`/api/set/${setId}`);
-  labels = await api(`/api/labels/${setId}`) || { reps: [], boundaryProblem: "" };
+  if (request !== openRequest) return;
+  current = detail;
+  labels = saved || { reps: [], boundaryProblem: "" };
   current.posed = current.frames.filter(f => f[1]);
   history.replaceState(null, "", `#${setId}`);
   if (current.hasVideo) { video.src = `/video/${setId}`; video.style.display = ""; }
@@ -262,6 +268,7 @@ function statusLine() {
 }
 
 function setLabel(errorId, value) {
+  if (!current.reps.length) return;
   const state = repLabels(current.reps[repIndex].index);
   if (state.unusable) return;
   if (state.labels[errorId] === value) delete state.labels[errorId]; else state.labels[errorId] = value;
@@ -269,6 +276,7 @@ function setLabel(errorId, value) {
 }
 
 function markCorrect() {
+  if (!current.reps.length) return;
   const state = repLabels(current.reps[repIndex].index);
   if (state.unusable) return;
   errorsForSet().forEach(e => { state.labels[e.id] = "absent"; });
@@ -277,14 +285,16 @@ function markCorrect() {
 }
 
 function changed() {
+  dirty = true;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(flush, 400);
 }
 
 async function flush() {
   clearTimeout(saveTimer); saveTimer = null;
-  if (!current || !labels) return;
-  const setId = current.setId;
+  if (!current || !labels || !dirty) return;
+  dirty = false;
+  const setId = current.setId, saving = labels;
   const body = { boundaryProblem: labels.boundaryProblem, reps: labels.reps.filter(r => r.unusable || Object.keys(r.labels).length) };
   const status = $("status");
   try {
@@ -293,6 +303,8 @@ async function flush() {
     if (entry) { entry.labeled = result.labeled; renderSets(); }
     if (status) { status.className = ""; status.textContent = "Saved"; }
   } catch (error) {
+    // Still unsaved, so the next change or set switch tries again.
+    if (labels === saving) dirty = true;
     if (status) { status.className = "bad"; status.textContent = `Not saved: ${error.message}`; }
   }
 }
@@ -368,7 +380,7 @@ document.addEventListener("keydown", event => {
   event.preventDefault();
 });
 
-window.addEventListener("beforeunload", () => { if (saveTimer) flush(); });
+window.addEventListener("beforeunload", () => { if (dirty) flush(); });
 loadSets();
 requestAnimationFrame(tick);
 </script>

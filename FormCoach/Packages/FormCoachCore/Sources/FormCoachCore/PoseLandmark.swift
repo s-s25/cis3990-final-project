@@ -50,6 +50,24 @@ public struct PoseFrame: Equatable, Sendable {
     }
 }
 
+/// Joint lookups shared by the rep signal and the form rules.
+extension PoseFrame {
+    /// The joint's image position, with x scaled by the image's width over height so distances are isotropic.
+    func imagePoint(_ joint: Joint, aspect: Double) -> Point3 {
+        let landmark = landmarks[joint.rawValue]
+        return Point3(x: Double(landmark.x) * aspect, y: Double(landmark.y))
+    }
+
+    func worldPoint(_ joint: Joint) -> Point3 {
+        let landmark = world[joint.rawValue]
+        return Point3(x: Double(landmark.x), y: Double(landmark.y), z: Double(landmark.z))
+    }
+
+    func isVisible(_ joints: [Joint], minVisibility: Double) -> Bool {
+        joints.allSatisfy { Double(landmarks[$0.rawValue].visibility) >= minVisibility }
+    }
+}
+
 /// MediaPipe BlazePose landmark indices used by the app.
 public enum Joint: Int, CaseIterable, Sendable {
     case nose = 0

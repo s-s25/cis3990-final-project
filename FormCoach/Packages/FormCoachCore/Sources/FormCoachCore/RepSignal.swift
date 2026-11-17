@@ -94,17 +94,15 @@ public struct RepSignalExtractor: Sendable {
     }
 
     private func imagePoint(_ frame: PoseFrame, _ joint: Joint) -> Point3 {
-        let landmark = frame.landmarks[joint.rawValue]
-        return Point3(x: Double(landmark.x) * imageAspect, y: Double(landmark.y))
+        frame.imagePoint(joint, aspect: imageAspect)
     }
 
     private func worldPoint(_ frame: PoseFrame, _ joint: Joint) -> Point3 {
-        let landmark = frame.world[joint.rawValue]
-        return Point3(x: Double(landmark.x), y: Double(landmark.y), z: Double(landmark.z))
+        frame.worldPoint(joint)
     }
 
     private func isVisible(_ frame: PoseFrame, _ joints: [Joint]) -> Bool {
-        joints.allSatisfy { Double(frame.landmarks[$0.rawValue].visibility) >= config.minVisibility }
+        frame.isVisible(joints, minVisibility: config.minVisibility)
     }
 
     private func angleJoints(_ side: Side) -> (Joint, Joint, Joint) {

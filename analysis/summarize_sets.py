@@ -49,11 +49,16 @@ def print_table(rows: list[dict]) -> None:
 
 def print_reps(record: dict) -> None:
     print(f'\n{record["setId"][:8]} {record["exercise"]} {record["view"]} {record["intent"]}')
-    for rep, assessment in zip(record["reps"], record.get("assessments", [])):
+    assessments = {a["repIndex"]: a for a in record.get("assessments", [])}
+    for rep in record["reps"]:
+        assessment = assessments.get(rep["index"])
+        if assessment is None:
+            continue
         found = [e.split("_", 1)[1] for e, v in assessment["verdicts"].items() if v == "present"]
         seconds = (rep["endPtsMs"] - rep["startPtsMs"]) / 1000
+        latency = assessment["decisionLatencyMs"]
         print(f'  rep {rep["index"]}: {rep["startPtsMs"] / 1000:5.1f}-{rep["endPtsMs"] / 1000:5.1f}s ({seconds:.1f}s)  '
-              f'found: {", ".join(found) or "none"}  latency: {assessment["decisionLatencyMs"]:.0f} ms')
+              f'found: {", ".join(found) or "none"}  latency: {"-" if latency is None else f"{latency:.0f} ms"}')
 
 
 if __name__ == "__main__":
