@@ -2,7 +2,7 @@
 
 Model training runs on Stephen's HP Pavilion, reached over Tailscale, with Claude Code running on it. The iOS app and the labeling tool stay on the Mac.
 
-**Status:** the setup below resolves for this machine and the check script runs on the Mac. Nothing has been installed or run on the Pavilion yet.
+**Status:** set up on November 17, 2026. The repo is cloned at `~/cis3990-final-project`, the Python environment is installed, the check passes, and Claude Code 2.1.326 is installed but not signed in. No data has been copied and there is no training script yet.
 
 ## The machine
 
@@ -16,10 +16,23 @@ Checked over SSH on November 17, 2026.
 | Graphics | Integrated AMD Radeon. No NVIDIA GPU, so PyTorch trains on the CPU |
 | Disk | About 400 GB free |
 | Sleep | Suspend is disabled, so long runs aren't interrupted |
-| Present | git, gh, tmux, curl, rsync, and the graphics libraries OpenCV and MediaPipe need |
-| Missing | uv, Claude Code, ffmpeg. The system Python is 3.13; uv downloads the 3.12 the project needs |
+| Installed | git, gh (signed in), tmux, curl, rsync, uv, Claude Code, and the graphics libraries OpenCV and MediaPipe need |
+| Missing | ffmpeg, which needs `sudo apt install ffmpeg`. Training doesn't use it |
 
-The rep classifier is small, so the CPU is enough. `runtime.py` prints how many training steps per second this machine manages.
+The system Python is 3.13, so uv downloaded the 3.12 the project needs. The environment takes 1.6 GB.
+
+### Training speed
+
+`runtime.py` on the Pavilion, timing a small 1D CNN on a batch of 64 reps:
+
+| Threads | Training steps per second |
+|---|---|
+| 1 | 49 |
+| 4 | 125 |
+| 8 | 147 |
+| 16 | 141 |
+
+Eight threads, one per physical core, is fastest, and that's what `configure()` sets. At this speed a pass over a few thousand reps takes under a second, so the CPU is enough.
 
 ## What changed for Linux
 
@@ -28,6 +41,8 @@ The rep classifier is small, so the CPU is enough. `runtime.py` prints how many 
 - **`analysis/setup_linux.sh`** installs uv if it's missing, installs the locked dependencies, and runs that check.
 
 ## One-time setup
+
+Steps 1 and 2 are done. Signing in to Claude Code is the only step left.
 
 SSH access uses two host names from Stephen's SSH config: `pavilion` opens a tmux session, and `pavilion-sh` is a plain shell. Use `pavilion-sh` for `rsync` and `scp`, which fail against `pavilion`.
 
@@ -43,7 +58,7 @@ SSH access uses two host names from Stephen's SSH config: `pavilion` opens a tmu
    bash ~/cis3990-final-project/analysis/setup_linux.sh
    ```
 
-3. Install Claude Code and sign in, following <https://code.claude.com/docs/en/setup>.
+3. Claude Code is installed. Run `claude` on the Pavilion and sign in.
 
 ## Copying data
 
@@ -63,6 +78,5 @@ rsync -av --exclude='*.mp4' --exclude='*.mov' data/sets data/labels pavilion-sh:
 
 ## Still to do
 
-- Run `setup_linux.sh` on the Pavilion and record the steps per second it prints here.
 - Write the training script. It should call `runtime.configure()` first.
 - Exporting to LiteRT for the phone needs its own packages, which aren't installed yet.
