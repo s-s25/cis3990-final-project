@@ -63,6 +63,10 @@ public struct RepSegmenter: Sendable {
     private var peakMs: Int64 = 0
     private var peakProgress = 0.0
     private var lastProgress = 0.0
+    /// The point closest to the start position since the bottom, in case the next rep begins from there.
+    private var troughProgress = 0.0
+    private var troughMs: Int64 = 0
+    private var troughSignal = 0.0
 
     public init(config: RepSignalConfig, thresholds: RepThresholds = RepThresholds()) {
         self.config = config
@@ -94,10 +98,10 @@ public struct RepSegmenter: Sendable {
         lastSampleMs = ptsMs
 
         updateRestValue(with: signal, dt: dt)
-        let progress = self.progress(for: signal)
-        lastProgress = progress
-        let completed = advance(progress: progress, ptsMs: ptsMs)
-        return SegmenterUpdate(phase: phase, signal: signal, progress: progress, completedRep: completed, repCount: repCount)
+        let completed = advance(progress: progress(for: signal), signal: signal, ptsMs: ptsMs)
+        // Read again, because finishing a rep can move the start position.
+        lastProgress = progress(for: signal)
+        return SegmenterUpdate(phase: phase, signal: signal, progress: lastProgress, completedRep: completed, repCount: repCount)
     }
 
     private mutating func abandonRep() {
@@ -131,7 +135,13 @@ public struct RepSegmenter: Sendable {
         }
     }
 
-    private mutating func advance(progress: Double, ptsMs: Int64) -> RepRecord? {
+    private mutating func advance(progress: Double, signal: Double, ptsMs: Int64) -> RepRecord? {
+        // No rep lasts this long, so the start position was learned wrong, for example from a spike in the
+        // signal as the person turned. Learn it again; otherwise every later rep would be missed.
+        if phase != .rest, Double(ptsMs - startMs) / 1000 > thresholds.maxRepSeconds {
+            abandonRep()
+            return nil
+        }
         switch phase {
         case .rest:
             if progress < thresholds.returnToRest / 2 {
@@ -155,6 +165,7 @@ public struct RepSegmenter: Sendable {
             trackPeak(progress, ptsMs)
             if progress < peakProgress - thresholds.bottomRelease {
                 phase = .ascending
+                trackTrough(progress, signal, ptsMs)
             }
         case .ascending:
             if progress > peakProgress {
@@ -162,9 +173,32 @@ public struct RepSegmenter: Sendable {
                 trackPeak(progress, ptsMs)
             } else if progress < thresholds.returnToRest {
                 return finishRep(endMs: ptsMs)
+            } else if progress < troughProgress {
+                trackTrough(progress, signal, ptsMs)
+            } else if peakProgress - troughProgress >= thresholds.reachBottom,
+                      progress - troughProgress > thresholds.leaveRest {
+                return finishRepAtTrough(signal: signal, ptsMs: ptsMs)
             }
         }
         return nil
+    }
+
+    private mutating func trackTrough(_ progress: Double, _ signal: Double, _ ptsMs: Int64) {
+        troughProgress = progress
+        troughMs = ptsMs
+        troughSignal = signal
+    }
+
+    /// The person came most of the way up and went down again without reaching the start position, as in
+    /// reps with no lockout. The rep ends where they turned around, which becomes the next rep's start position.
+    private mutating func finishRepAtTrough(signal: Double, ptsMs: Int64) -> RepRecord? {
+        let rep = finishRep(endMs: troughMs)
+        restValue = troughSignal
+        phase = .descending
+        startMs = troughMs
+        peakProgress = progress(for: signal)
+        peakMs = ptsMs
+        return rep
     }
 
     private mutating func trackPeak(_ progress: Double, _ ptsMs: Int64) {

@@ -86,3 +86,5 @@ Starting values are in `RepSignalConfig.standard` and `RepThresholds`. Record an
 | Squat, side | `squat_heels_lift` rule | On, 12° | Off | Flagged every rep with flat heels (November 10 sets) |
 | Squat, front | `squat_insufficient_depth` rule | Can't tell | 3D knee angle over 85° | The 3D knee angle from the front matched the side view (November 10 sets) |
 | Push-up, side | Torso angle for counting | No limit | Within 35° of horizontal | Getting into and out of the plank counted as reps (November 10 sets) |
+| All | A rep that lasts over 15 s | Counter stayed mid-rep until tracking dropped | Rep abandoned and the start position relearned | In the 2-minute front squat setup set, a jump in the start position left the counter stuck for 9 s and 12 s (November 16 replay) |
+| All | Going down again before reaching the start position | Merged into the previous rep | Previous rep ends at the turnaround, and the next starts there | Reps with no lockout, including deliberate partial-range sets, would have merged. Replay of the 8 usable November 10 sets gives the same counts; two reps end about 0.35 s earlier |

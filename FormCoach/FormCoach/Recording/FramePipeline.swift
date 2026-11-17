@@ -328,6 +328,8 @@ nonisolated final class FramePipeline: @unchecked Sendable {
 
     private func record(estimate: PoseEstimate, update: SegmenterUpdate, assessment: RepAssessment?, inferenceMs: Double) {
         guard var recording = active, let startMs = recording.startMs, estimate.timestampMs >= startMs else { return }
+        // Drops the second reference to the frames, so appending doesn't copy the whole array on every frame.
+        active = nil
 
         recording.frames.append(SetRecord.Frame(
             ptsMs: Int64(estimate.timestampMs - startMs),

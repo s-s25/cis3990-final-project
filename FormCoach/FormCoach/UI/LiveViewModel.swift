@@ -139,6 +139,8 @@ final class LiveViewModel {
         guard recordingState == .recording else { return }
         recordingState = .saving
         let store = store
+        // Lets the save finish if the app is sent to the background, which is one way a set gets stopped.
+        let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Save set")
         pipeline.stopRecording { [weak self, camera] result in
             camera.setRotationLocked(false)
             let message: Result<String, Error> = result.flatMap { outcome in
@@ -149,6 +151,7 @@ final class LiveViewModel {
                 }
             }
             DispatchQueue.main.async {
+                UIApplication.shared.endBackgroundTask(backgroundTask)
                 guard let self else { return }
                 self.recordingState = .idle
                 switch message {
@@ -199,7 +202,8 @@ final class LiveViewModel {
 
     /// Shows and speaks a rep's result, if coaching is on for the current mode.
     private func present(_ assessment: RepAssessment) {
-        let isCoaching = recordingState == .recording ? setup.coachDuringSet : feedbackEnabled
+        // The countdown follows the set's choice too, so a participant hears nothing before an uncoached set.
+        let isCoaching = recordingState == .idle ? feedbackEnabled : setup.coachDuringSet
         // A rep where every error was "can't tell" says nothing worth showing.
         let judgedAny = assessment.verdicts.values.contains { $0 != .cantTell }
         guard isCoaching, judgedAny else { return }
