@@ -1,6 +1,6 @@
 # FormCoach Study Consent Form
 
-**Status:** draft. Don't use it until the instructor has confirmed the study is approved as designed.
+**Status:** superseded by [irb/05-consent-form.md](irb/05-consent-form.md), which follows Penn's IRB consent template. Don't use this version.
 
 **Project:** FormCoach, a final project for CIS 3990: Mobile and IoT Computing at the University of Pennsylvania, Fall 2026.
 **Team:** Stephen Schmidt and Andrew Chelimo.

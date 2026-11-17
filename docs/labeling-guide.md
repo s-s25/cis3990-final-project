@@ -4,7 +4,7 @@ Error definitions live in [error-taxonomy.md](error-taxonomy.md). Record real da
 
 ## Before collecting from participants
 
-- [ ] Confirm with the instructor that the study is approved as designed, including whether IRB review applies. Retaining video is the main question to raise.
+- [ ] Get the IRB's written answer: a not-human-subjects-research determination, or approval of a full application. The plan and draft forms are in [irb/README.md](irb/README.md).
 - [ ] Choose the private team folder for video, accessible only to Stephen and Andrew.
 - [ ] Agree on the consent form. A draft is in [consent-form.md](consent-form.md); it changes if the instructor's answer does.
 
