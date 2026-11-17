@@ -178,6 +178,65 @@ private func runReps(
         #expect(segmenter.repCount == 1)
     }
 
+    /// Feeds a constant, then a linear ramp, at 30 Hz.
+    private func feed(_ segmenter: inout RepSegmenter, _ t: inout Int64, from: Double, to: Double, seconds: Double) {
+        let frames = max(Int(seconds * 30), 1)
+        for i in 0..<frames {
+            let value = from + (to - from) * Double(i + 1) / Double(frames)
+            _ = segmenter.process(signal: value, ptsMs: t)
+            t += 33
+        }
+    }
+
+    @Test func repsWithoutAFullLockoutCountSeparately() {
+        // Each rep stops 20 degrees short of standing, which is past returnToRest.
+        var segmenter = RepSegmenter(config: squatSide)
+        var t: Int64 = 0
+        feed(&segmenter, &t, from: 170, to: 170, seconds: 1)
+        feed(&segmenter, &t, from: 170, to: 90, seconds: 1)
+        for _ in 0..<4 {
+            feed(&segmenter, &t, from: 90, to: 150, seconds: 1)
+            feed(&segmenter, &t, from: 150, to: 90, seconds: 1)
+        }
+        feed(&segmenter, &t, from: 90, to: 170, seconds: 1)
+        feed(&segmenter, &t, from: 170, to: 170, seconds: 1)
+        #expect(segmenter.repCount == 5)
+    }
+
+    @Test func aWrongStartPositionIsRelearnedOnTheNextRep() {
+        // Turning side-on narrows the shoulders and briefly inflates a front-view signal.
+        let squatFront = RepSignalConfig.standard(exercise: .squat, view: .front)
+        var segmenter = RepSegmenter(config: squatFront)
+        var t: Int64 = 0
+        feed(&segmenter, &t, from: 2.3, to: 2.3, seconds: 1)
+        feed(&segmenter, &t, from: 4.5, to: 4.5, seconds: 0.3)
+        feed(&segmenter, &t, from: 2.3, to: 2.3, seconds: 2)
+        for _ in 0..<4 {
+            feed(&segmenter, &t, from: 2.3, to: 1.4, seconds: 1)
+            feed(&segmenter, &t, from: 1.4, to: 2.3, seconds: 1)
+            feed(&segmenter, &t, from: 2.3, to: 2.3, seconds: 1)
+        }
+        #expect(segmenter.repCount == 4)
+        #expect(segmenter.phase == .rest)
+    }
+
+    @Test func aRepThatNeverEndsIsAbandoned() {
+        let squatFront = RepSignalConfig.standard(exercise: .squat, view: .front)
+        var segmenter = RepSegmenter(config: squatFront)
+        var t: Int64 = 0
+        feed(&segmenter, &t, from: 2.3, to: 2.3, seconds: 1)
+        feed(&segmenter, &t, from: 4.5, to: 4.5, seconds: 0.3)
+        feed(&segmenter, &t, from: 2.3, to: 2.3, seconds: 20)
+        #expect(segmenter.phase == .rest)
+        #expect(segmenter.repCount == 0)
+        for _ in 0..<3 {
+            feed(&segmenter, &t, from: 2.3, to: 1.4, seconds: 1)
+            feed(&segmenter, &t, from: 1.4, to: 2.3, seconds: 1)
+            feed(&segmenter, &t, from: 2.3, to: 2.3, seconds: 1)
+        }
+        #expect(segmenter.repCount == 3)
+    }
+
     @Test func resetClearsCount() {
         var segmenter = RepSegmenter(config: squatSide)
         var t: Int64 = 0
