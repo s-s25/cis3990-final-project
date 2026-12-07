@@ -2,7 +2,7 @@
 
 Model training runs on Stephen's HP Pavilion, reached over Tailscale, with Claude Code running on it. The iOS app and the labeling tool stay on the Mac.
 
-**Status:** set up on November 17, 2026. The repo is cloned at `~/cis3990-final-project`, the Python environment is installed, the check passes, and Claude Code 2.1.326 is installed but not signed in. No data has been copied and there is no training script yet.
+**Status:** set up on November 17, 2026. The repo is cloned at `~/cis3990-final-project`, the Python environment is installed, the check passes, and Claude Code 2.1.326 is installed but not signed in. No data has been copied yet. The training script is `analysis/train.py`, added on November 30.
 
 ## The machine
 
@@ -76,7 +76,7 @@ rsync -av --exclude='*.mp4' --exclude='*.mov' data/sets data/labels pavilion-sh:
 - Run scripts with `analysis/.venv/bin/python`, from `analysis/`.
 - Keep the laptop plugged in.
 
-## Still to do
+## Training and export
 
-- Write the training script. It should call `runtime.configure()` first.
-- Exporting to LiteRT for the phone needs its own packages, which aren't installed yet.
+- `analysis/train.py` trains and tests the classifiers. It calls `runtime.configure()` first and runs in seconds on either machine.
+- The phone uses Core ML instead of LiteRT, since Android was cut. `analysis/export_model.py` converts and checks the models. Core ML prediction only runs on macOS, so export on the Mac; `coremltools` is installed only there.

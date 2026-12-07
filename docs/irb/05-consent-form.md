@@ -5,9 +5,9 @@
 | | |
 |---|---|
 | **Protocol Title** | FormCoach: On-Device Exercise Form Feedback |
-| **Principal Investigator** | [INSTRUCTOR NAME], Department of Computer and Information Science, [ADDRESS], [PHONE] |
-| **Student Investigators** | Stephen Schmidt, [PENN EMAIL], [PHONE]; Andrew Chelimo, [PENN EMAIL], [PHONE] |
-| **Emergency Contact** | [NAME AND PHONE OF PI OR A STUDENT INVESTIGATOR]. In an emergency, call 911, or Penn Public Safety at 215-573-3333 on campus |
+| **Principal Investigator** | Mingmin Zhao, Assistant Professor, Department of Computer and Information Science, 503 Levine Hall, 3330 Walnut Street, Philadelphia, PA 19104, mingminz@cis.upenn.edu, [PHONE] |
+| **Student Investigators** | Stephen Schmidt, schmidt9@engineering.upenn.edu; Andrew Chelimo, chelimo@engineering.upenn.edu |
+| **Emergency Contact** | Stephen Schmidt, [PHONE]. In an emergency, call 911, or Penn Public Safety at 215-573-3333 on campus |
 
 ## Research Study Summary for Potential Participants
 

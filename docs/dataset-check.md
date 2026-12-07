@@ -44,6 +44,20 @@ Every squat, push-up, and sit-up sequence, run through the Full pose model with 
 - The dataset has no rep counts, so using it to test rep segmentation means counting reps by hand first.
 - This ran in Python on a Mac, not in the app, and the clips are at most 640×480.
 
+### Pose model size on Penn Action
+
+Every squat, push-up, and sit-up sequence, run through each pose model with `analysis/check_penn_action.py --sample 1000` on November 30, 2026, on a MacBook Pro M4 (CPU, Python, MediaPipe's Python package). The Full numbers match the November 12 run exactly. "Close" and median error are as defined above.
+
+| Model | Squat: close, median error | Push-up: close, median error | Sit-up: close, median error | Frames with a pose (squat, push-up, sit-up) | Time for all 40,627 frames |
+|---|---|---|---|---|---|
+| Lite | 81%, 4.2% | 84%, 3.4% | 77%, 4.4% | 97%, 97%, 100% | 297 s |
+| Full | 85%, 3.5% | 87%, 2.8% | 79%, 3.6% | 96%, 97%, 100% | 348 s |
+| Heavy | 87%, 3.1% | 87%, 2.5% | 80%, 3.2% | 96%, 97%, 99% | 672 s |
+
+- Heavy is the most accurate, but only slightly better than Full: up to 2 points more landmarks close to the annotation, and 0.3 to 0.4 points lower median error. It took nearly twice as long.
+- Lite loses 2 to 4 points of "close" landmarks compared with Full, and has the highest median error on every exercise.
+- On the phone, Heavy gave about 22 pose results per second and Full about 29 (November 10 sets, iPhone 16 Pro Max, GPU). The times here include reading the images, so they compare the models but aren't phone speeds.
+
 ## EC3D
 
 - **Contents:** squats, lunges, and planks performed correctly and incorrectly by 4 subjects. `data_3D.pickle` holds labels and 3D coordinates for 29,789 frames of 25 joints.

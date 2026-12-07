@@ -143,7 +143,7 @@ final class LiveViewModel {
         let recordingDirectory = recordingDirectory
         // Lets the save finish if the app is sent to the background, which is one way a set gets stopped.
         let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Save set")
-        pipeline.stopRecording { [weak self, camera] result in
+        pipeline.stopRecording(batteryAtEnd: Self.batteryReading()) { [weak self, camera] result in
             camera.setRotationLocked(false)
             let message: Result<String, Error> = result.flatMap { outcome in
                 Result {
@@ -165,6 +165,15 @@ final class LiveViewModel {
                 }
             }
         }
+    }
+
+    /// The battery level now, or nil when iOS can't report it, as on the simulator.
+    private static func batteryReading() -> SetRecord.BatteryReading? {
+        let device = UIDevice.current
+        device.isBatteryMonitoringEnabled = true
+        guard device.batteryLevel >= 0 else { return nil }
+        let charging = device.batteryState == .charging || device.batteryState == .full
+        return SetRecord.BatteryReading(level: Double(device.batteryLevel), charging: charging)
     }
 
     private func startRecording() {
@@ -200,7 +209,8 @@ final class LiveViewModel {
             startedAt: Date(),
             saveVideo: setup.saveVideo,
             feedbackEnabled: setup.coachDuringSet,
-            directory: directory
+            directory: directory,
+            batteryAtStart: Self.batteryReading()
         ))
         coach.reset()
         recordingState = .recording

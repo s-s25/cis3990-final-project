@@ -41,6 +41,8 @@ nonisolated struct RecordingRequest: Sendable {
     var saveVideo: Bool
     var feedbackEnabled: Bool
     var directory: URL
+    /// Read on the main actor when the set starts, since UIDevice can't be read from the pipeline's queue.
+    var batteryAtStart: SetRecord.BatteryReading?
 }
 
 nonisolated struct RecordingOutcome: Sendable {
@@ -83,6 +85,7 @@ nonisolated final class FramePipeline: @unchecked Sendable {
         var inferenceTotalMs = 0.0
         var inferenceCount = 0
         var thermalPeak = ProcessInfo.ThermalState.nominal
+        var thermalTimeline: [SetRecord.ThermalChange] = []
     }
 
     /// Recovers if MediaPipe never answers for a frame, which would otherwise stall pose until relaunch.
@@ -172,7 +175,10 @@ nonisolated final class FramePipeline: @unchecked Sendable {
         }
     }
 
-    func stopRecording(completion: @escaping @Sendable (Result<RecordingOutcome, Error>) -> Void) {
+    func stopRecording(
+        batteryAtEnd: SetRecord.BatteryReading? = nil,
+        completion: @escaping @Sendable (Result<RecordingOutcome, Error>) -> Void
+    ) {
         queue.async { [self] in
             guard let finished = active, let capture = finished.capture else {
                 active?.writer?.cancel()
@@ -182,7 +188,7 @@ nonisolated final class FramePipeline: @unchecked Sendable {
             }
             active = nil
 
-            let record = makeRecord(from: finished, capture: capture)
+            let record = makeRecord(from: finished, capture: capture, batteryAtEnd: batteryAtEnd)
             let videoWarning = finished.videoWarning
             guard let writer = finished.writer else {
                 completion(.success(RecordingOutcome(record: record, warning: videoWarning)))
@@ -338,7 +344,14 @@ nonisolated final class FramePipeline: @unchecked Sendable {
         ))
         recording.inferenceTotalMs += inferenceMs
         recording.inferenceCount += 1
-        recording.thermalPeak = max(recording.thermalPeak, ProcessInfo.processInfo.thermalState)
+        let thermalState = ProcessInfo.processInfo.thermalState
+        recording.thermalPeak = max(recording.thermalPeak, thermalState)
+        if recording.thermalTimeline.last?.state != Self.name(thermalState) {
+            recording.thermalTimeline.append(SetRecord.ThermalChange(
+                ptsMs: Int64(estimate.timestampMs - startMs),
+                state: Self.name(thermalState)
+            ))
+        }
 
         if var rep = update.completedRep {
             let offset = Int64(startMs)
@@ -353,8 +366,15 @@ nonisolated final class FramePipeline: @unchecked Sendable {
         active = recording
     }
 
-    private func makeRecord(from recording: ActiveRecording, capture: SetRecord.Capture) -> SetRecord {
+    private func makeRecord(
+        from recording: ActiveRecording,
+        capture: SetRecord.Capture,
+        batteryAtEnd: SetRecord.BatteryReading?
+    ) -> SetRecord {
         let request = recording.request
+        let battery = request.batteryAtStart.flatMap { start in
+            batteryAtEnd.map { SetRecord.Battery(start: start, end: $0) }
+        }
         return SetRecord(
             setId: request.setId,
             participantId: request.participantId,
@@ -383,7 +403,9 @@ nonisolated final class FramePipeline: @unchecked Sendable {
                 framesWithPose: recording.frames.count(where: { $0.landmarks != nil }),
                 videoFramesDropped: recording.writer?.framesDropped ?? 0,
                 meanInferenceMs: recording.inferenceTotalMs / Double(max(recording.inferenceCount, 1)),
-                thermalPeak: Self.name(recording.thermalPeak)
+                thermalPeak: Self.name(recording.thermalPeak),
+                battery: battery,
+                thermalTimeline: recording.thermalTimeline
             )
         )
     }
