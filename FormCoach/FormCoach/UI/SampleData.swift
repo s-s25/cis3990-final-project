@@ -16,6 +16,8 @@ enum SampleScreen: String, CaseIterable, View {
     case guide
     case guidePushup = "guide-pushup"
     case guideSitup = "guide-situp"
+    case replay
+    case recap
 
     static var fromLaunchArguments: SampleScreen? {
         UserDefaults.standard.string(forKey: "sampleScreen").flatMap(SampleScreen.init(rawValue:))
@@ -41,6 +43,10 @@ enum SampleScreen: String, CaseIterable, View {
         case .guide: SetupGuideView(placement: .recommended(for: .squat, view: .front))
         case .guidePushup: SetupGuideView(placement: .recommended(for: .pushup, view: .side))
         case .guideSitup: SetupGuideView(placement: .recommended(for: .situp, view: .front))
+        case .replay:
+            if let replay = Replay.fromLaunchArguments { ReplayScreen(replay: replay) } else { Text("No -replaySet") }
+        case .recap:
+            if let replay = Replay.fromLaunchArguments { ReplayRecapScreen(replay: replay) } else { Text("No -replaySet") }
         }
     }
 }
@@ -91,7 +97,7 @@ struct SampleCoachScreen: View {
 }
 
 /// Lays out its content at the screen's size turned sideways, then rotates it back to fit.
-private struct SidewaysScreen<Content: View>: View {
+struct SidewaysScreen<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
