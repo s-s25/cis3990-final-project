@@ -11,7 +11,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 PY=.venv/bin/python
-DATA=../data
+DATA=${DATA:-../data}
 CORE=../FormCoach/Packages/FormCoachCore
 REPLAY=$CORE/.build/release/formcoach-replay
 OUT=$DATA/results/final-$(date +%F)
