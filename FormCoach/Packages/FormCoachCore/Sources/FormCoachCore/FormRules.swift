@@ -89,8 +89,10 @@ public struct FormRuleThresholds: Codable, Equatable, Sendable {
     public var elbowFlareDegrees = 75.0
     /// The elbow must bend at least this far at the bottom.
     public var pushupBottomElbowDegrees = 100.0
-    /// The elbow must straighten at least this far at the top.
-    public var pushupTopElbowDegrees = 155.0
+    /// The elbow must straighten at least this far at the top. A rep runs from just after the top to just as
+    /// the arms lock again, so only a frame or two show the lockout: on T01's November 10 side-view push-ups the
+    /// image angle peaked at 162 to 168, but held for 0.1 s it was 153 to 158 (December 12, 2026).
+    public var pushupTopElbowDegrees = 150.0
 
     /// Wrist-to-nose distance that counts as hands at the head.
     public var handsAtHeadMeters = 0.25

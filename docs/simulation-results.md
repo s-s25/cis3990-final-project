@@ -95,7 +95,7 @@ Why the rules score low:
 - They abstain on views the taxonomy rates Poor, by design.
 - `squat_heels_lift` is switched off (November 10).
 - `squat_knee_valgus` from the front flags clean simulated reps too often: the simulated knee-to-ankle width at the bottom varies more (10th to 90th percentile 0.91 to 1.64) than in our real front-view squats (0.96 to 1.16), so this overstates the rule's false alarms.
-- `pushup_partial_rom` flags most clean reps. The lockout limit is 155°, and MediaPipe's 3D elbow angle at the top of T01's real, straight-armed push-ups is 152 to 154°. The same rule flagged 2 of the 5 real push-ups. Lowering the limit to about 150° is the likely fix; not changed yet.
+- `pushup_partial_rom` flags most clean reps. The lockout limit was 155°. The same rule flagged 2 of the 5 real push-ups. **Corrected and fixed December 12, 2026:** from the side the rule uses the image elbow angle, not the 3D one. On T01's November 10 side-view push-ups that angle peaks at 162 to 168°, but a rep runs from just after the top to just as the arms lock again, so only a frame or two show the lockout, and held for 0.1 s it is 153 to 158°. The limit is now 150°, which flags none of the 5. In version 1 of the simulator, the image came from the compressed 3D landmarks, so simulated tops were lower still.
 
 ## Rep counting
 

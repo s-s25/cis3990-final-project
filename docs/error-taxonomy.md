@@ -57,7 +57,7 @@ The app checks every finished rep against these rules (`FormRules` in `FormCoach
 | `pushup_hips_sag` | Side | Hip below the line from shoulder to ankle | 0.07 body lengths |
 | `pushup_hips_pike` | Side | Hip above that line | 0.08 body lengths |
 | `pushup_elbow_flare` | Front | Upper arm angle from the torso, in the plane of the back, near the bottom | Over 75° |
-| `pushup_partial_rom` | Both | Elbow doesn't bend below the bottom limit, or doesn't straighten past the top limit | 100° and 155° |
+| `pushup_partial_rom` | Both | Elbow doesn't bend below the bottom limit, or doesn't straighten past the top limit | 100° and 150° (was 155° until December 12, 2026) |
 | `situp_neck_pull` | Both | Hands within reach of the head, and the neck bends forward from the torso | Wrist within 0.25 m of the nose; over 35° beyond the rep's most neutral point |
 | `situp_feet_lift` | Side | Ankle rises off its resting height | 0.15 shin lengths |
 | `situp_partial_rom` | Both | Torso doesn't get high enough at the top, or low enough at the bottom | 60° and 25° above horizontal |
