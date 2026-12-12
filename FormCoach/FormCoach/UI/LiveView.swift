@@ -5,6 +5,12 @@ struct LiveView: View {
     @State private var model = LiveViewModel()
     @State private var isShowingSetup = false
     @State private var isShowingRecordings = false
+    @State private var isShowingGuide = false
+    /// Off by default, so the app opens as a coach. On, the screen is the recording setup from before: the metrics,
+    /// the participant sheet, saved sets, and every pose and feedback setting.
+    @AppStorage("researchMode") private var isResearchMode = false
+    /// The metrics over the coach view. Research mode always shows them.
+    @AppStorage("showMetrics") private var showsMetrics = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -12,19 +18,25 @@ struct LiveView: View {
             Color.black.ignoresSafeArea()
             CameraPreview(layer: model.previewLayer)
                 .ignoresSafeArea()
-            LiveSkeleton(model: model)
+            LiveSkeleton(model: model, isResearchMode: isResearchMode)
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
 
-            VStack(spacing: 8) {
-                LiveTopBar(model: model)
-                messages
-                Spacer()
-                feedback
-                controls
+            if isResearchMode {
+                VStack(spacing: 8) {
+                    LiveTopBar(model: model)
+                    messages
+                    Spacer()
+                    feedback
+                    controls
+                }
+                .padding(12)
+                .animation(.easeOut(duration: 0.2), value: model.repFeedback)
+            } else {
+                CoachOverlay(model: model, showsMetrics: $showsMetrics, isResearchMode: $isResearchMode) {
+                    isShowingGuide = true
+                }
             }
-            .padding(12)
-            .animation(.easeOut(duration: 0.2), value: model.repFeedback)
 
             if case .countdown(let seconds) = model.recordingState {
                 countdown(seconds)
@@ -41,6 +53,12 @@ struct LiveView: View {
         }
         .sheet(isPresented: $isShowingRecordings) {
             RecordingsView()
+        }
+        .sheet(item: $model.recap) { recap in
+            SetSummaryView(recap: recap)
+        }
+        .sheet(isPresented: $isShowingGuide) {
+            SetupGuideView(placement: .recommended(for: model.exercise, view: model.view))
         }
     }
 
@@ -149,6 +167,9 @@ struct LiveView: View {
             Button("Reset Count", systemImage: "arrow.counterclockwise") {
                 model.resetCount()
             }
+            Section {
+                Toggle("Research mode", isOn: $isResearchMode)
+            }
         } label: {
             Label("Settings", systemImage: "slider.horizontal.3")
                 .labelStyle(.iconOnly)
@@ -192,11 +213,21 @@ struct LiveView: View {
     }
 
     private func countdown(_ seconds: Int) -> some View {
-        Text("\(seconds)")
-            .font(.system(size: 140, weight: .bold, design: .rounded))
-            .foregroundStyle(.white)
-            .shadow(radius: 8)
-            .allowsHitTesting(false)
+        VStack(spacing: 0) {
+            Text("\(seconds)")
+                .font(.system(size: 140, weight: .bold, design: .rounded))
+                .contentTransition(.numericText(countsDown: true))
+            if !isResearchMode {
+                Text("Get in position")
+                    .font(.title3.weight(.semibold))
+                    .fontDesign(.rounded)
+            }
+        }
+        .foregroundStyle(.white)
+        .shadow(radius: 8)
+        .animation(.snappy, value: seconds)
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -205,13 +236,15 @@ struct LiveView: View {
 
 private struct LiveSkeleton: View {
     let model: LiveViewModel
+    let isResearchMode: Bool
 
     var body: some View {
         SkeletonOverlay(
             pose: model.snapshot.pose,
             rotationAngle: model.snapshot.rotationAngle,
             layer: model.previewLayer,
-            highlight: model.repFeedback?.cue == nil ? nil : .red
+            color: isResearchMode ? .green : Theme.teal,
+            highlight: model.repFeedback?.cue == nil ? nil : isResearchMode ? .red : Theme.coral
         )
     }
 }
