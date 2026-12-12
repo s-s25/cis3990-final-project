@@ -9,7 +9,8 @@ let package = Package(
     ],
     targets: [
         .target(name: "FormCoachCore"),
-        // Re-runs saved sets through the app's rep counter and rules, for the analysis tools. macOS only.
+        // Re-runs saved sets through the app's rep counter, rules, and optionally the trained models, for the
+        // analysis tools. macOS only.
         .executableTarget(name: "formcoach-replay", dependencies: ["FormCoachCore"]),
         // The fixture holds Python's features for a simulated set, from `analysis/feature_fixture.py`.
         .testTarget(
