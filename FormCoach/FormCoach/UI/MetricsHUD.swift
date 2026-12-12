@@ -14,6 +14,7 @@ struct MetricsHUD: View {
             row("Progress", String(format: "%.2f", snapshot.progress))
             row("Phase", snapshot.phase.rawValue)
             row("Feedback", snapshot.feedbackLatencyMs.map { String(format: "%.0f ms", $0) } ?? "–")
+            row("Model", snapshot.modelLatencyMs.map { String(format: "%.1f ms", $0) } ?? "–")
         }
         .font(.caption.monospaced())
         .foregroundStyle(.white)

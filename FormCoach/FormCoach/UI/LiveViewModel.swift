@@ -23,6 +23,8 @@ struct SetSetup {
 /// What the screen shows for a moment after a rep.
 struct RepFeedback: Equatable {
     var cue: FormError?
+    /// Which result the cue came from.
+    var source: FeedbackSource
 
     var text: String { cue?.spokenCue ?? "No errors seen" }
 }
@@ -39,6 +41,10 @@ final class LiveViewModel {
     var setup = SetSetup()
     /// Cues while not recording, for practice and demos.
     var feedbackEnabled = true
+    /// Which result drives the on-screen feedback and the spoken cue. Both always run, and both are saved.
+    var feedbackSource = FeedbackSource.rules
+    /// Whether each exercise's trained model loaded.
+    private(set) var classifierStatus: [Exercise: ClassifierStatus] = [:]
     var repFeedback: RepFeedback?
 
     var exercise = Exercise.squat { didSet { applySegmentation() } }
@@ -63,6 +69,22 @@ final class LiveViewModel {
 
     var isBusy: Bool { recordingState != .idle }
 
+    /// The source the feedback really comes from: the rules, when the model was chosen but this exercise has none.
+    var activeFeedbackSource: FeedbackSource {
+        guard feedbackSource == .model, case .ready = classifierStatus[exercise] else { return .rules }
+        return .model
+    }
+
+    /// Why the chosen model can't give feedback for this exercise, shown where the source is chosen.
+    var feedbackSourceNote: String? {
+        guard feedbackSource == .model else { return nil }
+        switch classifierStatus[exercise] ?? .loading {
+        case .ready: return nil
+        case .loading: return "The model is still loading, so the rules give feedback."
+        case .unavailable(let reason): return "\(reason), so the rules give feedback."
+        }
+    }
+
     private var segmentationSettings: SegmentationSettings {
         SegmentationSettings(exercise: exercise, view: view, variant: frontVariant)
     }
@@ -81,9 +103,14 @@ final class LiveViewModel {
                 self?.snapshot = snapshot
             }
         }
-        pipeline.onAssessment = { [weak self] assessment in
+        pipeline.onRepResult = { [weak self] result in
             DispatchQueue.main.async {
-                self?.present(assessment)
+                self?.present(result)
+            }
+        }
+        pipeline.onClassifierStatus = { [weak self] status in
+            DispatchQueue.main.async {
+                self?.classifierStatus = status
             }
         }
         pipeline.onError = { [weak self] message in
@@ -100,6 +127,7 @@ final class LiveViewModel {
         UIApplication.shared.isIdleTimerDisabled = true
         applySegmentation()
         loadModel()
+        pipeline.loadClassifiers()
         startCamera()
     }
 
@@ -209,6 +237,7 @@ final class LiveViewModel {
             startedAt: Date(),
             saveVideo: setup.saveVideo,
             feedbackEnabled: setup.coachDuringSet,
+            feedbackSource: activeFeedbackSource,
             directory: directory,
             batteryAtStart: Self.batteryReading()
         ))
@@ -217,15 +246,21 @@ final class LiveViewModel {
     }
 
     /// Shows and speaks a rep's result, if coaching is on for the current mode.
-    private func present(_ assessment: RepAssessment) {
+    private func present(_ result: RepResult) {
         // The countdown follows the set's choice too, so a participant hears nothing before an uncoached set.
         let isCoaching = recordingState == .idle ? feedbackEnabled : setup.coachDuringSet
-        // A rep where every error was "can't tell" says nothing worth showing.
-        let judgedAny = assessment.verdicts.values.contains { $0 != .cantTell }
-        guard isCoaching, judgedAny else { return }
+        guard isCoaching else { return }
 
-        repFeedback = RepFeedback(cue: assessment.cue)
-        if let cue = assessment.cue {
+        let feedback: RepFeedback
+        if activeFeedbackSource == .model, let model = result.model {
+            feedback = RepFeedback(cue: model.cue, source: .model)
+        } else {
+            // A rep where every error was "can't tell" says nothing worth showing.
+            guard result.rules.verdicts.values.contains(where: { $0 != .cantTell }) else { return }
+            feedback = RepFeedback(cue: result.rules.cue, source: .rules)
+        }
+        repFeedback = feedback
+        if let cue = feedback.cue {
             coach.speak(cue)
         }
         feedbackClearTask?.cancel()
@@ -236,18 +271,24 @@ final class LiveViewModel {
         }
     }
 
-    /// The end-of-set message: rep count, then how often the rules flagged each error.
+    /// The end-of-set message: rep count, then how often the rules, and the model if one ran, flagged each error.
     nonisolated private static func summary(of record: SetRecord) -> String {
         let reps = record.reps.count
-        let saved = "Saved \(reps) rep\(reps == 1 ? "" : "s")."
-        guard !record.assessments.isEmpty else { return saved }
-        let flagged = FormError.errors(for: record.exercise).compactMap { error -> String? in
-            let count = record.assessments.count { $0.verdicts[error] == .present }
-            return count > 0 ? "\(error.displayName) ×\(count)" : nil
+        var lines = ["Saved \(reps) rep\(reps == 1 ? "" : "s")."]
+        func flagged(by who: String, _ isFlagged: (FormError) -> Int) -> String {
+            let counts = FormError.errors(for: record.exercise).compactMap { error -> String? in
+                let count = isFlagged(error)
+                return count > 0 ? "\(error.displayName) ×\(count)" : nil
+            }
+            return counts.isEmpty ? "\(who) flagged no errors." : "\(who) flagged: \(counts.joined(separator: ", "))."
         }
-        return flagged.isEmpty
-            ? "\(saved) Rules flagged no errors."
-            : "\(saved) Rules flagged: \(flagged.joined(separator: ", "))."
+        if !record.assessments.isEmpty {
+            lines.append(flagged(by: "Rules") { error in record.assessments.count { $0.verdicts[error] == .present } })
+        }
+        if let model = record.modelAssessments, !model.isEmpty {
+            lines.append(flagged(by: "Model") { error in model.count { $0.errorsFound.contains(error) } })
+        }
+        return lines.joined(separator: " ")
     }
 
     private func applySegmentation() {

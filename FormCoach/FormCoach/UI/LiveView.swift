@@ -58,13 +58,18 @@ struct LiveView: View {
     @ViewBuilder
     private var feedback: some View {
         if let feedback = model.repFeedback {
-            Text(feedback.text)
-                .font(.title2.bold())
-                .foregroundStyle(.white)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 10)
-                .background((feedback.cue == nil ? Color.green : .red).opacity(0.85), in: Capsule())
-                .transition(.opacity)
+            VStack(spacing: 0) {
+                Text(feedback.text)
+                    .font(.title2.bold())
+                Text(feedback.source.displayName)
+                    .font(.caption2.weight(.semibold))
+                    .opacity(0.8)
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 10)
+            .background((feedback.cue == nil ? Color.green : .red).opacity(0.85), in: Capsule())
+            .transition(.opacity)
         }
     }
 
@@ -128,6 +133,13 @@ struct LiveView: View {
             }
             .pickerStyle(.menu)
             Toggle("Live feedback", isOn: $model.feedbackEnabled)
+            Picker("Feedback from", selection: $model.feedbackSource) {
+                ForEach(FeedbackSource.allCases) { Text($0.displayName).tag($0) }
+            }
+            .pickerStyle(.menu)
+            if let note = model.feedbackSourceNote {
+                Text(note)
+            }
             if model.view == .front {
                 Picker("Front signal", selection: $model.frontVariant) {
                     ForEach(FrontSignalVariant.allCases) { Text($0.displayName).tag($0) }
