@@ -1,6 +1,6 @@
 # Final Sprint Plan (December 5 to 9, 2026)
 
-**Superseded December 7, 2026.** The December 5 recording day didn't happen, and the team chose not to go through the IRB process. The presentation uses sets simulated from T01's November 10 recordings instead; see [simulation-results.md](simulation-results.md). The recording protocol below still applies if both team members record before the final submission.
+**Superseded December 7, 2026.** The December 5 recording day didn't happen, and the team chose not to go through the IRB process. The presentation uses sets simulated from T01's November 10 recordings instead; see [simulation-results.md](simulation-results.md). Recording both team members is planned for December 12 with two phones at once; [recording-day.md](recording-day.md) replaces the protocol below.
 
 **Dates:** record and label Saturday, December 5. Results and slides Sunday, December 6. Present Monday, December 7. Final submission Wednesday, December 9.
 

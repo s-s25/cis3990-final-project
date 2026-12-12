@@ -2,6 +2,44 @@
 
 **Date:** December 7, 2026. **Measured on:** sets simulated from T01's November 10 recordings (iPhone 16 Pro Max, iOS 27.0.1), replayed through the app's code on branch `feature/final-sprint`; models trained on a MacBook Pro (Apple silicon, PyTorch on MPS), seed 0, 300 epochs. Training ran on the Mac rather than the Pavilion because it takes minutes and the Core ML export needs macOS.
 
+## Simulator version 2 (December 11, 2026)
+
+**Measured on:** T01's November 10 sets, replayed (`data/replay/sets`, excluding setup set 86EF8EBE), against simulated sets from [`analysis/simulate.py`](../analysis/simulate.py) version 1 (`data/sim`, the sets behind every number below this section) and version 2 (3 simulated people, 102 sets), compared by [`analysis/sim_fidelity.py`](../analysis/sim_fidelity.py) on a MacBook Pro.
+
+**Version 1's side views weren't side views.** MediaPipe's 3D feet in base set 86905151 pointed about 45° away from the shoulders, and version 1 turned each person by their toes, so about half of the simulated "side" sets filmed people three-quarters on. How far apart the shoulders sit in the image (shoulder spread, 0 side-on, about 0.7 head-on) was 0.38 for simulated side sets against 0.05 for real ones. Every side-view result below this section carries that error.
+
+What changed in version 2:
+
+- **Facing:** people are turned square to their hips and shoulders, not their toes.
+- **Base motion from the image:** in a side view the image plane is the plane the exercise moves in, and the near side's image landmarks show the full range of motion. The 3D landmarks squeeze it: real knees read 176 to 180° standing in the image but about 170° in 3D, and a push-up's elbows 170° at the top in the image but 155° in 3D. Version 1 took the 3D landmarks, so no simulated person ever fully straightened their legs. Version 2 takes forward and vertical positions from the near side's image, scaled to metres by the 3D torso length (torso and limb scales agree within 1 to 3%), and copies the near side's limbs onto the far side.
+- **Widths from the front:** shoulder (0.29 m), hip, and stance widths come from the person's front-view sets, where they lie in the image plane.
+- **Base reps run from standing to standing.** The app's rep counter starts a rep once the movement is under way, about 10° into a squat; reps are extended to the standing pose on each side.
+- **Bad base reps are left out.** A base rep must move at least 40°, have no tracking jumps, and end in the pose it started in. November's only sit-up ended with T01 standing up, so it's used as its first half, played forward and back; the set's second "rep" had a 0.27 m tracking jump and is left out.
+- **Fitted estimator errors:** image jitter, 3D jitter, and visibility per joint group, near and far side, per exercise and view, fitted to the real sets (`sim_fidelity.py calibrate`, saved in `analysis/sim_noise.json`). The 3D landmarks are squeezed toward the set's average pose by the share of the range MediaPipe keeps: 0.62 for side-view push-ups, 0.84 for sit-ups, 0.88 for side-view squats, and 0.80 for front-view squats. 3D depth is stretched 1.1 to 1.35× instead of squashed: shoulder width read 0.32 to 0.37 m from the side but 0.29 m from the front.
+- **More variety:** half of simulated people hold their arms out in front in squats, and half put their hands behind their head in sit-ups (always, in neck-pull sets).
+- **Ready for Saturday's data:** with `--labels`, every labeled side-view rep is base motion, and half of the reps meant to show an error are real reps labeled with it. A simulated person's code starts with the real person they're based on (`T02-S04`), so `train.py --sim` can leave out everyone built from the person it tests.
+
+How close the simulated sets are to the real ones. The feature gap is the median, over the 124 rep summary features, of the difference in means divided by the pooled standard deviation. The AUC is a logistic regression telling real reps from simulated ones, tested on sets it didn't train on; 0.5 would mean it can't tell them apart.
+
+| | Squat, side: v1 | Squat, side: v2 | Squat, front: v1 | Squat, front: v2 | Push-up, side: v1 | Push-up, side: v2 |
+|---|---|---|---|---|---|---|
+| Shoulder spread (real 0.05 side, 0.68 front) | 0.38 | 0.03 | 0.66 | 0.65 | 0.13 | 0.08 |
+| Knee image jitter, share of torso (real 0.0018) | 0.0066 | 0.0019 | | | | |
+| Far-side knee visibility (real 0.08) | 0.70 | 0.09 | | | | |
+| Feature gap, median SD | 0.45 | 0.33 | 0.64 | 0.68 | 0.96 | 0.90 |
+| Features more than 1 SD apart | 19% | 13% | 39% | 39% | 48% | 44% |
+| Real-vs-simulated AUC | 0.96 | 0.97 | 1.00 | 1.00 | – | – |
+
+**What this says:**
+
+- Noise and visibility now match closely, but they were fitted on these same sets, so that match is in-sample. The test that counts is fitting on T01 and comparing with T02's sets from December 12.
+- The AUC stays near 1. With 12 to 24 real reps from one person and 124 features, a classifier can always find some difference, so the AUC can't rank versions; the feature gap can.
+- Side-view squats improved most. Their largest remaining gaps are knee width in the 3D landmarks, which MediaPipe overstates from the side, and arm angles.
+- The front view didn't improve: its largest gaps are arm angles. In T01's front sets the arms were held out in front; in the side sets they hung down. Simulated people vary, so they match neither.
+- Sit-ups can't be checked: the only real sit-up set is the one described above.
+
+**Rep counting on version 2 sets:** 603 of 618 true reps counted and matched, with no extra reps. Squats were 209 of 216 and push-ups 213 of 216; sit-ups, new in version 2, were 181 of 186. These are 3 simulated people from T01 only, and they're replaced after December 12.
+
 ## Why simulation
 
 We chose not to go through the IRB process, so no one outside the team has been recorded (see [irb/README.md](irb/README.md)). The planned recording day with both team members didn't happen before the presentation. Instead, simulated people are built on top of our own recorded reps, with form errors put in on purpose so every rep's label is exact.
