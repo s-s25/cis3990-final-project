@@ -75,7 +75,7 @@ Order: squat setup (T01's 6 sets, then T02's 6), push-up setup (6 + 6), sit-up s
    ```
    cd analysis
    .venv/bin/python summarize_sets.py ../data/sets
-   .venv/bin/python pair_sets.py ../data/sets
+   .venv/bin/python pair_sets.py pair ../data/sets
    ```
 
    `pair_sets.py` matches each front set to its side set and lists any set without a partner or with different rep counts. Re-record those while the room is still set up.
