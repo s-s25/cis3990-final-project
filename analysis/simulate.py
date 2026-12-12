@@ -674,16 +674,28 @@ _PROFILES: dict | None = None
 
 
 def noise_profile(exercise: str, view: str) -> dict:
-    """The fitted noise for an exercise and view, falling back to the other view, then any exercise in this view."""
+    """The fitted noise for an exercise and view, or the closest one fitted.
+
+    Jitter and visibility depend mostly on where the camera is, so a missing profile is taken from another
+    exercise filmed from the same view. How much the 3D landmarks squeeze the range depends on the joint that
+    moves, so `worldRangeKept` comes from the same exercise's other view when it has one. Until December 12,
+    2026, a missing profile was the same exercise's other view: front-view push-ups got side-view visibility,
+    so turning the camera made the far arm vanish and whole sets went uncounted.
+    """
     global _PROFILES
     if _PROFILES is None:
         _PROFILES = json.loads(NOISE_PATH.read_text())["profiles"]
         print(f"noise profile: {NOISE_PATH}")
-    other = "side" if view == "front" else "front"
-    for key in [f"{exercise}/{view}", f"{exercise}/{other}"] + sorted(k for k in _PROFILES if k.endswith("/" + view)):
-        if key in _PROFILES:
-            return _PROFILES[key]
-    return next(iter(_PROFILES.values()))
+    if f"{exercise}/{view}" in _PROFILES:
+        return _PROFILES[f"{exercise}/{view}"]
+    other = _PROFILES.get(f"{exercise}/{'side' if view == 'front' else 'front'}")
+    same_view = sorted(k for k in _PROFILES if k.endswith("/" + view))
+    if not same_view:
+        return other or next(iter(_PROFILES.values()))
+    profile = dict(_PROFILES[same_view[0]])
+    if other and other.get("worldRangeKept"):
+        profile["worldRangeKept"] = other["worldRangeKept"]
+    return profile
 
 
 def per_joint(profile: dict, name: str, fallback: str | None = None) -> np.ndarray:
