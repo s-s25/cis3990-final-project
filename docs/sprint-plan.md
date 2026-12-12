@@ -134,7 +134,7 @@ With the date and what they were measured on:
 
 - Present Monday.
 - Report by Wednesday: introduction, related work, system, data and labeling, results (the list above), limitations, ethics and IRB, and conclusion.
-- Stretch goal: run the exported Core ML model in the app next to the rules.
+- Stretch goal: run the exported Core ML model in the app next to the rules. Done December 11; see [coreml-in-app.md](coreml-in-app.md).
 - Video stays in Penn Box and is deleted by December 31.
 
 ## Cut

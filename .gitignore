@@ -6,6 +6,8 @@
 # Data & Models
 
 data/
+# Core ML packages keep their weights in a folder named Data, which the rule above hides, since git ignores case on macOS.
+!**/*.mlpackage/Data/
 
 
 # Python

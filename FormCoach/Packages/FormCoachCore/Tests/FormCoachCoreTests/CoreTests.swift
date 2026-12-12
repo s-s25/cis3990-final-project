@@ -459,4 +459,36 @@ private func runReps(
         let runtime = try #require(object["runtimeSummary"] as? [String: Any])
         #expect(runtime["memoryPeakMB"] as? Double == 212.5)
     }
+
+    @Test func modelAssessmentsRoundTrip() throws {
+        var record = sample()
+        record.modelAssessments = [ModelAssessment(
+            repIndex: 0,
+            model: "FormCoach_squat_cnn_int8",
+            probabilities: [.squatKneeValgus: 0.75, .squatForwardLean: 0.125],
+            threshold: 0.5,
+            latencyMs: 1.5
+        )]
+        record.feedbackSource = .model
+        #expect(try SetRecord.decode(from: record.encoded()) == record)
+
+        let object = try #require(JSONSerialization.jsonObject(with: record.encoded()) as? [String: Any])
+        #expect(object["feedbackSource"] as? String == "model")
+        let assessments = try #require(object["modelAssessments"] as? [[String: Any]])
+        #expect(assessments[0]["repIndex"] as? Int == 0)
+        #expect(assessments[0]["model"] as? String == "FormCoach_squat_cnn_int8")
+        #expect(assessments[0]["probabilities"] as? [String: Double] == ["squat_knee_valgus": 0.75, "squat_forward_lean": 0.125])
+        #expect(assessments[0]["threshold"] as? Double == 0.5)
+        #expect(assessments[0]["latencyMs"] as? Double == 1.5)
+    }
+
+    @Test func setsRecordedBeforeTheModelStillDecode() throws {
+        let data = try sample().encoded()
+        let text = String(decoding: data, as: UTF8.self)
+        #expect(!text.contains("modelAssessments"))
+        #expect(!text.contains("feedbackSource"))
+        let decoded = try SetRecord.decode(from: data)
+        #expect(decoded.modelAssessments == nil)
+        #expect(decoded.feedbackSource == nil)
+    }
 }
