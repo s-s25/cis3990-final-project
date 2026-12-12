@@ -111,6 +111,24 @@ private struct Difference: CustomStringConvertible {
         #expect(all == trimmed)
     }
 
+    /// Live, the app passes host-clock times, about 1e8 ms; set files count from the start of the set.
+    @Test func theClockOffsetDoesNotChangeTheFeatures() throws {
+        let fixture = try FeatureFixture.load()
+        let offset: Int64 = 123_456_789
+        for rep in fixture.reps {
+            var shifted = rep
+            shifted.startPtsMs += offset
+            shifted.bottomPtsMs += offset
+            shifted.endPtsMs += offset
+            let frames = fixture.frames.map { SetRecord.Frame(ptsMs: $0.ptsMs + offset, landmarks: $0.landmarks, world: $0.world) }
+            let live = try #require(RepFeatures(rep: shifted, frames: frames, width: 1280, height: 720))
+            let saved = try #require(RepFeatures(rep: rep, frames: fixture.frames, width: 1280, height: 720))
+            let gaps = zip(live.sequenceInput(view: .front), saved.sequenceInput(view: .front)).map { abs($0 - $1) / max(1, abs($1)) }
+            #expect(gaps.max() ?? 0 < 1e-6)
+            #expect(live.summary == saved.summary)
+        }
+    }
+
     @Test func aRepWithNoPoseHasNoFeatures() {
         let frames = (0..<10).map { SetRecord.Frame(ptsMs: Int64($0 * 33), landmarks: nil, world: nil) }
         let rep = RepRecord(index: 0, startPtsMs: 0, bottomPtsMs: 150, endPtsMs: 297)
