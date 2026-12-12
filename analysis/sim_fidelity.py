@@ -51,14 +51,31 @@ SHOWN = ["shoulder", "hip", "knee", "ankle", "foot", "wrist"]
 # Sets left out of calibration and comparison: November 10's front squat set with two minutes of setup and a
 # second person walking through (see docs/m1-rep-segmentation-results.md).
 EXCLUDED = {"86EF8EBE-847E-4FBB-A470-C679F00E1172"}
+# More sets to leave out of fitting and comparison, one set ID or ID prefix per line, "#" for comments: the
+# battery test, camera-placement checks, and anything else that isn't an ordinary set.
+EXCLUDE_FILE = Path(__file__).resolve().parent.parent / "data" / "excluded_sets.txt"
 
 
-def load(directory: Path, limit_per_kind: int | None = None) -> list[dict]:
+def excluded(set_id: str) -> bool:
+    if set_id in EXCLUDED:
+        return True
+    if EXCLUDE_FILE.exists():
+        for line in EXCLUDE_FILE.read_text().splitlines():
+            prefix = line.split("#")[0].strip()
+            if prefix and set_id.upper().startswith(prefix.upper()):
+                return True
+    return False
+
+
+def load(directory: Path, limit_per_kind: int | None = None, people: list[str] | None = None) -> list[dict]:
+    """Sets with counted reps. `people` keeps only those real people and simulated people based on them."""
     records, counts = [], defaultdict(int)
     for path in sorted(directory.glob("*/*.json")):
         record = json.loads(path.read_text())
         kind = (record["exercise"], record["view"])
-        if record["setId"] in EXCLUDED or not record["reps"]:
+        if excluded(record["setId"]) or not record["reps"]:
+            continue
+        if people and record["participantId"].split("-")[0] not in people:
             continue
         if limit_per_kind and counts[kind] >= limit_per_kind:
             continue
@@ -199,14 +216,17 @@ def fmt(value, digits=3) -> str:
     return "–" if value is None else f"{value:.{digits}f}"
 
 
-def compare(real_dir: Path, sim_dir: Path, out: Path | None) -> None:
-    real = load(real_dir)
+def compare(real_dir: Path, sim_dir: Path, out: Path | None, real_people: list[str] | None = None,
+            sim_people: list[str] | None = None) -> None:
+    real = load(real_dir, people=real_people)
     sim_sets = sim_dir / "sets" if (sim_dir / "sets").exists() else sim_dir
-    simulated = load(sim_sets, limit_per_kind=40)
+    simulated = load(sim_sets, limit_per_kind=40, people=sim_people)
     real_summary = summarize([measure_set(r) for r in real])
     sim_summary = summarize([measure_set(r) for r in simulated])
     lines = [f"# Real vs. simulated sets", "",
-             f"Run on {date.today().isoformat()}. Real: `{real_dir}`. Simulated: `{sim_dir}` (up to 40 sets per exercise and view).", ""]
+             f"Run on {date.today().isoformat()}. Real: `{real_dir}`"
+             + (f" ({', '.join(real_people)})" if real_people else "") + f". Simulated: `{sim_dir}`"
+             + (f" (based on {', '.join(sim_people)})" if sim_people else "") + " (up to 40 sets per exercise and view).", ""]
     for kind in sorted(real_summary):
         if kind not in sim_summary:
             continue
@@ -281,8 +301,8 @@ def range_kept(records: list[dict]) -> dict[tuple[str, str], float]:
     return {key: float(np.clip(np.median(values), 0.4, 1.0)) for key, values in kept.items()}
 
 
-def calibrate(real_dir: Path, out: Path) -> None:
-    records = load(real_dir)
+def calibrate(real_dir: Path, out: Path, people: list[str] | None = None) -> None:
+    records = load(real_dir, people=people)
     rows = [measure_set(r) for r in records]
     summary = summarize(rows)
     kept = range_kept(records)
@@ -301,7 +321,7 @@ def calibrate(real_dir: Path, out: Path) -> None:
                 "visFrameSd": values.get(f"vis_sd_{group}"),
             }
         profiles[f"{exercise}/{view}"] = profile
-    participants = sorted({r["participantId"] for r in load(real_dir)})
+    participants = sorted({r["participantId"] for r in records})
     output = {"measuredOn": date.today().isoformat(), "source": str(real_dir), "participants": participants,
               "note": "Fitted by sim_fidelity.py calibrate. Exercise/view pairs missing here fall back in simulate.py.",
               "profiles": profiles}
@@ -317,14 +337,17 @@ def main() -> None:
     comparing.add_argument("real", type=Path)
     comparing.add_argument("sim", type=Path)
     comparing.add_argument("--out", type=Path)
+    comparing.add_argument("--real-people", nargs="+", help="only these real people, e.g. T02")
+    comparing.add_argument("--sim-people", nargs="+", help="only simulated people based on these, e.g. T01")
     fitting = commands.add_parser("calibrate")
     fitting.add_argument("real", type=Path)
     fitting.add_argument("--out", type=Path, default=Path(__file__).resolve().parent / "sim_noise.json")
+    fitting.add_argument("--people", nargs="+", help="fit on these people only, e.g. T01")
     arguments = parser.parse_args()
     if arguments.command == "compare":
-        compare(arguments.real, arguments.sim, arguments.out)
+        compare(arguments.real, arguments.sim, arguments.out, arguments.real_people, arguments.sim_people)
     else:
-        calibrate(arguments.real, arguments.out)
+        calibrate(arguments.real, arguments.out, arguments.people)
 
 
 if __name__ == "__main__":

@@ -51,7 +51,7 @@ import numpy as np
 from scipy.signal import savgol_filter
 
 from dataset import ERRORS, load_labels
-from sim_fidelity import EXCLUDED, GROUPS, exercise_window
+from sim_fidelity import GROUPS, excluded, exercise_window
 
 SIMULATOR_VERSION = 2
 NOISE_PATH = Path(__file__).resolve().parent / "sim_noise.json"
@@ -678,6 +678,7 @@ def noise_profile(exercise: str, view: str) -> dict:
     global _PROFILES
     if _PROFILES is None:
         _PROFILES = json.loads(NOISE_PATH.read_text())["profiles"]
+        print(f"noise profile: {NOISE_PATH}")
     other = "side" if view == "front" else "front"
     for key in [f"{exercise}/{view}", f"{exercise}/{other}"] + sorted(k for k in _PROFILES if k.endswith("/" + view)):
         if key in _PROFILES:
@@ -812,19 +813,19 @@ def template_for(record: dict) -> dict:
 
 
 def generate(sets: Path, out: Path, people: int, first: int, placement: bool, seed: int,
-             labels: Path | None, labeler: str) -> None:
+             labels: Path | None, labeler: str, sources: list[str] | None = None) -> None:
     rng = np.random.default_rng(seed)
     (out / "sets").mkdir(parents=True, exist_ok=True)
     (out / "truth").mkdir(parents=True, exist_ok=True)
     records = [json.loads(p.read_text()) for p in sorted(sets.glob("*/*.json"))]
-    records = [r for r in records if r["setId"] not in EXCLUDED]
+    records = [r for r in records if not excluded(r["setId"])]
     by_id = {r["setId"]: r for r in records}
     bases = {exercise: load_base(records, exercise, labels, labeler) for exercise in SIMULATED_ERRORS}
     for exercise, motions in bases.items():
         people_found = sorted({m.person for m in motions})
         real_errors = sum(bool(m.present()) for m in motions)
         print(f"{exercise}: {len(motions)} base reps from {', '.join(people_found) or 'nobody'}, {real_errors} with real errors")
-    sources = sorted({m.person for motions in bases.values() for m in motions})
+    sources = sorted({m.person for motions in bases.values() for m in motions if not sources or m.person in sources})
     manifest = []
     started = datetime(2026, 12, 12, tzinfo=timezone.utc)
     offsets = [0, 15, 30, 45] if placement else [0]
@@ -922,6 +923,7 @@ def label(out: Path) -> None:
 
 
 def main() -> None:
+    global NOISE_PATH
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
     gen = commands.add_parser("generate")
@@ -933,12 +935,15 @@ def main() -> None:
     gen.add_argument("--seed", type=int, default=0)
     gen.add_argument("--labels", type=Path, help="labels for the real sets: build on every labeled side-view rep")
     gen.add_argument("--labeler", default="final")
+    gen.add_argument("--from", dest="sources", nargs="+", help="only simulate people based on these real people")
+    gen.add_argument("--noise", type=Path, default=NOISE_PATH, help="noise profile from sim_fidelity.py calibrate")
     lab = commands.add_parser("label")
     lab.add_argument("out", type=Path)
     arguments = parser.parse_args()
     if arguments.command == "generate":
+        NOISE_PATH = arguments.noise
         generate(arguments.sets, arguments.out, arguments.people, arguments.first, arguments.placement, arguments.seed,
-                 arguments.labels, arguments.labeler)
+                 arguments.labels, arguments.labeler, arguments.sources)
     else:
         label(arguments.out)
 

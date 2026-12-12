@@ -73,13 +73,12 @@ Order: squat setup (T01's 6 sets, then T02's 6), push-up setup (6 + 6), sit-up s
 2. Pair and check them:
 
    ```
-   cd analysis
-   .venv/bin/python summarize_sets.py ../data/sets
-   .venv/bin/python pair_sets.py pair ../data/sets
+   bash analysis/after_recording.sh check
    ```
 
-   `pair_sets.py` matches each front set to its side set and lists any set without a partner or with different rep counts. Re-record those while the room is still set up.
-3. Copy the video to the team's restricted folder, then delete the sets from both phones. Video never goes in git or onto the Pavilion.
+   This summarizes every set, replays them through the app's code (`data/replay/sets`), checks that the replay finds the same reps as the phone, and pairs each front set with its side set. It lists any set without a partner or with different rep counts. Re-record those while the room is still set up.
+3. Write the set IDs of the battery test and the placement and model-speed checks into `data/excluded_sets.txt`, one per line with a comment, so they don't shape the simulator's noise fit.
+4. Copy the video to the team's restricted folder, then delete the sets from both phones. Video never goes in git or onto the Pavilion.
 
 ## Afternoon: labeling
 
@@ -101,6 +100,12 @@ The natural pairs are labeled by both of us, for agreement (Cohen's kappa). Andr
 .venv/bin/python agreement.py ../data/labels stephen andrew      # record the kappa before discussing
 .venv/bin/python merge_labels.py ../data/labels stephen andrew   # writes *.final.json, lists disagreements
 .venv/bin/python label_sets.py ../data/sets --labeler final --pairs ../data/pairs.csv   # settle them together
+```
+
+Then everything that produces the report's numbers (front labels copied from side partners, noise fit, out-of-sample fidelity, the main simulation, rules vs. models for each person, Core ML export) runs with:
+
+```
+bash analysis/after_recording.sh results     # results in data/results/final-<date>
 ```
 
 Label from the taxonomy's definitions, not from the set's intended error. Use "can't tell" only when **neither** view shows the error.
