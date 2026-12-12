@@ -322,6 +322,36 @@ def base_choices(records: list[dict], exercise: str, labels: Path | None, labele
     return choices
 
 
+def check_base(exercise: str, points: np.ndarray) -> str | None:
+    """Why a recorded rep can't be base motion, or None if it can.
+
+    A base rep has to move far enough, start and end at rest, and have no tracking jumps: one bad rep is
+    copied into every simulated person built on it."""
+    torso = points[:, [11, 12]].mean(1) - points[:, [23, 24]].mean(1)
+    jump = np.linalg.norm(np.diff(torso, axis=0), axis=1).max(initial=0)
+    if jump > 0.12:
+        return f"tracking jump ({jump:.2f} m in a frame)"
+    angle = depth_angle(exercise, points)
+    rest, bottom = max(angle[0], angle[-1]), angle.min()
+    if rest - bottom < 40:
+        return f"range only {rest - bottom:.0f} degrees"
+    if min(angle[0], angle[-1]) < rest - 20:
+        return f"doesn't end where it started ({angle[0]:.0f} and {angle[-1]:.0f} degrees)"
+    # The same joint angle can come from a different pose: November's only sit-up ended with the person
+    # standing up, whose hip angle matches lying down.
+    turn = np.degrees(np.arccos(np.clip(unit(torso[0]) @ unit(torso[-1]), -1, 1)))
+    if turn > 30:
+        return f"doesn't end where it started (the torso turned {turn:.0f} degrees)"
+    return None
+
+
+def mirror_half(exercise: str, times: np.ndarray, points: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """A whole rep from the first half of one: from the start to the bottom, then the same poses backward."""
+    bottom = int(np.argmin(depth_angle(exercise, points)))
+    half = points[: bottom + 1]
+    return np.arange(2 * len(half) - 1) * FRAME_MS, np.concatenate([half, half[-2::-1]])
+
+
 def load_base(records: list[dict], exercise: str, labels: Path | None = None, labeler: str = "final") -> list[Motion]:
     motions, prepared, widths = [], {}, {}
     for record, index, rep_labels in base_choices(records, exercise, labels, labeler):
@@ -331,8 +361,19 @@ def load_base(records: list[dict], exercise: str, labels: Path | None = None, la
         if record["setId"] not in prepared:
             prepared[record["setId"]] = prepare(record, exercise, widths[person])
         times, points = cut_rep(exercise, *prepared[record["setId"]], record["reps"], index)
-        if len(points) >= 10:
-            motions.append(Motion(times, points, f"{record['setId'][:8]}#{index}", record["setId"], person, rep_labels))
+        source = f"{record['setId'][:8]}#{index}"
+        if len(points) < 10:
+            continue
+        problem = check_base(exercise, points)
+        if problem and "end where it started" in problem:
+            mirrored = mirror_half(exercise, times, points)
+            if check_base(exercise, mirrored[1]) is None:
+                print(f"  {exercise} base {source}: {problem}; using its first half, mirrored")
+                (times, points), problem = mirrored, None
+        if problem:
+            print(f"  {exercise} base {source} left out: {problem}")
+            continue
+        motions.append(Motion(times, points, source, record["setId"], person, rep_labels))
     return motions
 
 
