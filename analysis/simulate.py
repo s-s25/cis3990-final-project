@@ -443,7 +443,9 @@ def set_plan(exercise: str, rng: np.random.Generator) -> list[tuple[str, list[se
 def template(sets: Path, exercise: str) -> dict:
     prefix = BASE_REPS[exercise][0][0]
     record = json.loads(next(sets.glob(f"{prefix}*/*.json")).read_text())
-    return {key: value for key, value in record.items() if key not in ("frames", "reps", "assessments")}
+    # Results and settings that belong to the real set's own reps and session don't carry over.
+    skip = ("frames", "reps", "assessments", "modelAssessments", "feedbackSource")
+    return {key: value for key, value in record.items() if key not in skip}
 
 
 def generate(sets: Path, out: Path, people: int, first: int, placement: bool, seed: int) -> None:
