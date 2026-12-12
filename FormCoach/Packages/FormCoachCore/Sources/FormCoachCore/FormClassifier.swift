@@ -132,6 +132,7 @@ public struct ClassifierMetadata: Codable, Equatable, Sendable {
 public enum FormClassifierError: Error, LocalizedError, Equatable {
     case mismatch(model: String, problems: [String])
     case wrongOutputCount(model: String, expected: Int, got: Int)
+    case notFinite(model: String)
 
     public var errorDescription: String? {
         switch self {
@@ -139,6 +140,8 @@ public enum FormClassifierError: Error, LocalizedError, Equatable {
             "\(model) doesn't match the app's features: \(problems.joined(separator: "; "))."
         case .wrongOutputCount(let model, let expected, let got):
             "\(model) returned \(got) probabilities instead of \(expected)."
+        case .notFinite(let model):
+            "\(model) returned a probability that isn't a number."
         }
     }
 }
@@ -180,6 +183,9 @@ public struct FormClassifier: Sendable {
         guard probabilities.count == metadata.errors.count else {
             throw FormClassifierError.wrongOutputCount(model: name, expected: metadata.errors.count, got: probabilities.count)
         }
+        // A degenerate pose can overflow the model's 16-bit math. JSON can't hold NaN, so a NaN here would stop the
+        // whole set from saving; the rep goes without a model result instead.
+        guard probabilities.allSatisfy(\.isFinite) else { throw FormClassifierError.notFinite(model: name) }
         return ModelAssessment(
             repIndex: rep.index,
             model: name,

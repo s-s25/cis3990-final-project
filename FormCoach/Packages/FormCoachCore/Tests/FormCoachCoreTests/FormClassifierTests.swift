@@ -89,7 +89,16 @@ import Testing
     @Test func aWrongNumberOfOutputsIsAnError() throws {
         let fixture = try FeatureFixture.load()
         let classifier = try FormClassifier(name: "test", metadata: metadata(), exercise: .squat) { _, _ in [0.5] }
-        #expect(throws: FormClassifierError.self) {
+        #expect(throws: FormClassifierError.wrongOutputCount(model: "test", expected: 4, got: 1)) {
+            try classifier.assess(rep: fixture.reps[0], frames: fixture.frames, width: 1280, height: 720, view: .front)
+        }
+    }
+
+    /// A NaN would make the set file unwritable, since JSON has no NaN.
+    @Test func aProbabilityThatIsNotANumberIsAnError() throws {
+        let fixture = try FeatureFixture.load()
+        let classifier = try FormClassifier(name: "test", metadata: metadata(), exercise: .squat) { _, _ in [0.5, .nan, 0.1, 0.2] }
+        #expect(throws: FormClassifierError.notFinite(model: "test")) {
             try classifier.assess(rep: fixture.reps[0], frames: fixture.frames, width: 1280, height: 720, view: .front)
         }
     }
