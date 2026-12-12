@@ -1,20 +1,31 @@
 """Train the form classifiers and compare them with the app's rules, testing only on unseen people.
 
-For each exercise, each participant is held out in turn: the models train on everyone else and predict the
-held-out person's reps. Three methods are compared on the same reps:
+For each exercise, each real participant is held out in turn, and only their real reps are tested. These
+are compared on the same reps:
 
-- rules: the verdicts the app's rules saved during the set ("can't tell" counts as not flagged);
+- rules: the verdicts the app's rules saved during the set. "Can't tell" counts as not flagged in "Rules F1";
+  "Rules F1 judged" scores only the reps the rule gave a verdict on, and "Rules can't tell" says how many it
+  didn't;
 - mlp: a small network on summary features of each rep (min, max, mean, and value at the bottom);
 - cnn: a small 1D convolutional network on each rep's sequence of per-frame features.
+
+The networks train on one or more recipes, each without the held-out person:
+
+- real: everyone else's real reps;
+- sim (with `--sim`): simulated people built from everyone else's motion. A simulated person's code starts
+  with the real person it's based on (`T02-S04`), so none built from the held-out person are used;
+- sim+real: both, with the real reps repeated so they make up about a third of the training reps.
 
 An error counts only on reps whose label is present or absent. "Can't tell" labels are left out of the
 scores and reported per view, since they measure what a camera view can't show.
 
 Writes `report.md`, `metrics.json`, and `predictions.csv` to the output directory. With `--save-models`,
-also trains each exercise's models on everyone and saves them for export to the phone.
+also trains each exercise's models on everyone (sim+real with `--sim`) and saves them for export.
 
 Usage: .venv/bin/python train.py <sets-directory> <labels-directory> [--labeler final] [--out DIR]
-                                 [--epochs 300] [--seed 0] [--save-models DIR]
+                                 [--sim SIM-DIR] [--sim-labeler sim] [--epochs 300] [--seed 0]
+                                 [--save-models DIR]
+`SIM-DIR` is a `simulate.py` output, with `sets/` (replayed) and `labels/`.
 """
 
 import argparse
@@ -32,8 +43,28 @@ from torch import nn
 
 from dataset import ERRORS, FEATURE_VERSION, FRAME_FEATURES, SUMMARY_FEATURES, Rep, load_examples
 
-METHODS = ["rules", "mlp", "cnn"]
+ARCHITECTURES = ["mlp", "cnn"]
 VIEWS = ["front", "side"]
+# Share of the sim+real training reps that are real.
+REAL_SHARE = 1 / 3
+
+
+def base_person(participant: str) -> str:
+    """The real person a participant's motion comes from: themselves, or a simulated person's base."""
+    return participant.split("-")[0]
+
+
+def recipes(person: str, real: list[Rep], simulated: list[Rep]) -> dict[str, list[Rep]]:
+    """Training reps for each recipe, leaving out everything from `person`."""
+    others = [rep for rep in real if rep.participant != person]
+    out = {"real": others}
+    sim = [rep for rep in simulated if base_person(rep.participant) != person]
+    if sim:
+        out["sim"] = sim
+        if others:
+            repeat = max(1, round(REAL_SHARE / (1 - REAL_SHARE) * len(sim) / len(others)))
+            out["sim+real"] = sim + others * repeat
+    return {name: reps for name, reps in out.items() if reps}
 
 
 class SummaryNet(nn.Module):
@@ -158,8 +189,9 @@ def fmt(value: float | None, percent: bool = False) -> str:
     return f"{value:.0%}" if percent else f"{value:.2f}"
 
 
-def evaluate(predictions: list[dict], subset: str) -> tuple[dict, list[str]]:
+def evaluate(predictions: list[dict], subset: str, models: list[str]) -> tuple[dict, list[str]]:
     """Metrics per exercise, error, view, and method, and the markdown that shows them."""
+    methods = ["rules", "rules_judged"] + models
     metrics: dict = defaultdict(dict)
     lines = []
     by_exercise = defaultdict(list)
@@ -167,9 +199,10 @@ def evaluate(predictions: list[dict], subset: str) -> tuple[dict, list[str]]:
         by_exercise[row["exercise"]].append(row)
     for exercise, rows in by_exercise.items():
         lines += [f"### {exercise.capitalize()} ({subset})", "",
-                  "| Error | View | Present | Absent | Can't tell (labels) | Rules F1 | Rules can't tell | MLP F1 | CNN F1 |",
-                  "|---|---|---|---|---|---|---|---|---|"]
-        macro = {method: defaultdict(list) for method in METHODS}
+                  "| Error | View | Present | Absent | Can't tell (labels) | Rules F1 | Rules F1 judged | Rules can't tell | "
+                  + " | ".join(f"{m} F1" for m in models) + " |",
+                  "|---|---|---|---|---|---|---|---|" + "---|" * len(models)]
+        macro = {method: defaultdict(list) for method in methods}
         for error in ERRORS[exercise]:
             for view in VIEWS + ["both"]:
                 scoped = [r for r in rows if r["error"] == error and (view == "both" or r["view"] == view)]
@@ -180,8 +213,14 @@ def evaluate(predictions: list[dict], subset: str) -> tuple[dict, list[str]]:
                 entry = {"present": sum(r["label"] == "present" for r in labeled),
                          "absent": sum(r["label"] == "absent" for r in labeled),
                          "label_cant_tell": cant_tell, "reps": len(scoped)}
-                for method in METHODS:
-                    flagged = [{"label": r["label"], "flagged": r[f"{method}_flagged"]} for r in labeled]
+                for method in methods:
+                    if method == "rules_judged":
+                        flagged = [{"label": r["label"], "flagged": r["rules_flagged"]}
+                                   for r in labeled if r["rules_verdict"] != "cant_tell"]
+                    else:
+                        # A recipe can be missing for a held-out person (no simulated people from anyone else).
+                        flagged = [{"label": r["label"], "flagged": r[f"{method}_flagged"]}
+                                   for r in labeled if f"{method}_flagged" in r]
                     entry[method] = scores(flagged)
                     if entry[method]["f1"] is not None:
                         macro[method][view].append(entry[method]["f1"])
@@ -190,18 +229,19 @@ def evaluate(predictions: list[dict], subset: str) -> tuple[dict, list[str]]:
                 metrics[exercise][f"{error}/{view}"] = entry
                 lines.append(
                     f"| `{error}` | {view} | {entry['present']} | {entry['absent']} | "
-                    f"{fmt(cant_tell / len(scoped), True)} | {fmt(entry['rules']['f1'])} | {fmt(rules_unsure, True)} | "
-                    f"{fmt(entry['mlp']['f1'])} | {fmt(entry['cnn']['f1'])} |"
+                    f"{fmt(cant_tell / len(scoped), True)} | {fmt(entry['rules']['f1'])} | "
+                    f"{fmt(entry['rules_judged']['f1'])} | {fmt(rules_unsure, True)} | "
+                    + " | ".join(fmt(entry[m]["f1"]) for m in models) + " |"
                 )
         lines.append("")
         lines.append("Macro-F1 over errors with at least one present rep: " + "; ".join(
             f"{view}: " + ", ".join(
-                f"{method} {fmt(float(np.mean(macro[method][view])) if macro[method][view] else None)}" for method in METHODS
+                f"{method} {fmt(float(np.mean(macro[method][view])) if macro[method][view] else None)}" for method in methods
             ) for view in VIEWS + ["both"]
         ))
         lines.append("")
         metrics[exercise]["macro_f1"] = {
-            method: {view: float(np.mean(v)) if v else None for view, v in macro[method].items()} for method in METHODS
+            method: {view: float(np.mean(v)) if v else None for view, v in macro[method].items()} for method in methods
         }
     return dict(metrics), lines
 
@@ -211,6 +251,8 @@ def main() -> None:
     parser.add_argument("sets", type=Path)
     parser.add_argument("labels", type=Path)
     parser.add_argument("--labeler", default="final")
+    parser.add_argument("--sim", type=Path, help="simulate.py output with sets/ and labels/")
+    parser.add_argument("--sim-labeler", default="sim")
     parser.add_argument("--out", type=Path, default=Path("../data/results") / f"train-{date.today().isoformat()}")
     parser.add_argument("--epochs", type=int, default=300)
     parser.add_argument("--seed", type=int, default=0)
@@ -223,77 +265,110 @@ def main() -> None:
     unusable = sum(rep.unusable for rep in examples)
     people = sorted({rep.participant for rep in labeled})
     print(f"{len(examples)} reps, {len(labeled)} labeled and usable, {unusable} unusable, people: {', '.join(people)}")
+    simulated = []
+    if arguments.sim:
+        simulated = [rep for rep in load_examples(arguments.sim / "sets", arguments.sim / "labels", arguments.sim_labeler)
+                     if rep.labels and not rep.unusable]
+        bases = sorted({base_person(rep.participant) for rep in simulated})
+        print(f"{len(simulated)} simulated reps from {len({rep.participant for rep in simulated})} people, based on {', '.join(bases)}")
     if len(people) < 2:
         raise SystemExit("Need labeled reps from at least two people to test on someone unseen.")
 
-    predictions = []
+    predictions, models_used, sizes = [], [], defaultdict(dict)
     for exercise, errors in ERRORS.items():
         reps = [rep for rep in labeled if rep.exercise == exercise]
+        sim_reps = [rep for rep in simulated if rep.exercise == exercise]
         for person in sorted({rep.participant for rep in reps}):
-            train = [rep for rep in reps if rep.participant != person]
             test = [rep for rep in reps if rep.participant == person]
-            if not train:
+            probabilities = {}
+            for recipe, train in recipes(person, reps, sim_reps).items():
+                models = train_models(train, errors, arguments.epochs, device)
+                for architecture, values in model_predictions(models, test, device).items():
+                    probabilities[f"{architecture}/{recipe}"] = values
+                sizes[exercise][f"{person}/{recipe}"] = len(train)
+                print(f"  {exercise:7} held out {person}: {recipe} trains on {len(train)} reps, test {len(test)}", flush=True)
+            if not probabilities:
                 continue
-            models = train_models(train, errors, arguments.epochs, device)
-            probabilities = model_predictions(models, test, device)
-            print(f"  {exercise:7} held out {person}: train {len(train)} reps, test {len(test)}")
+            for name in probabilities:
+                if name not in models_used:
+                    models_used.append(name)
             for i, rep in enumerate(test):
                 for j, error in enumerate(errors):
                     rules_verdict = rep.rules.get(error, "cant_tell")
-                    predictions.append({
+                    row = {
                         "setId": rep.set_id, "repIndex": rep.rep_index, "participant": rep.participant,
                         "exercise": exercise, "view": rep.view, "intent": rep.intent, "error": error,
                         "label": rep.labels.get(error, "missing"), "rules_verdict": rules_verdict,
                         "rules_flagged": rules_verdict == "present",
-                        "mlp_probability": float(probabilities["mlp"][i, j]),
-                        "cnn_probability": float(probabilities["cnn"][i, j]),
-                        "mlp_flagged": bool(probabilities["mlp"][i, j] >= 0.5),
-                        "cnn_flagged": bool(probabilities["cnn"][i, j] >= 0.5),
-                    })
+                    }
+                    for name, values in probabilities.items():
+                        row[f"{name}_probability"] = float(values[i, j])
+                        row[f"{name}_flagged"] = bool(values[i, j] >= 0.5)
+                    predictions.append(row)
 
     if not predictions:
         raise SystemExit("No exercise has labeled reps from two or more people, so nothing could be tested.")
+    models_used.sort(key=lambda name: (["real", "sim", "sim+real"].index(name.split("/")[1]), name))
     arguments.out.mkdir(parents=True, exist_ok=True)
+    columns = list(dict.fromkeys(key for row in predictions for key in row))
     with open(arguments.out / "predictions.csv", "w", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=list(predictions[0]))
+        writer = csv.DictWriter(file, fieldnames=columns)
         writer.writeheader()
         writer.writerows(predictions)
 
-    all_metrics, all_lines = evaluate(predictions, "all sets")
+    all_metrics, all_lines = evaluate(predictions, "all sets", models_used)
     natural = [row for row in predictions if row["intent"] == "natural"]
-    natural_metrics, natural_lines = evaluate(natural, "natural sets only") if natural else ({}, [])
+    natural_metrics, natural_lines = evaluate(natural, "natural sets only", models_used) if natural else ({}, [])
+    person_lines = []
+    for person in people:
+        mine = [row for row in predictions if row["participant"] == person]
+        if mine:
+            person_metrics, _ = evaluate(mine, person, models_used)
+            for exercise, values in person_metrics.items():
+                person_lines.append(f"- {person}, {exercise}: " + ", ".join(
+                    f"{method} {fmt(values['macro_f1'][method].get('both'))}" for method in ["rules", "rules_judged"] + models_used))
     report = [
         "# Rules vs. trained models, tested on unseen people", "",
         f"Run on {date.today().isoformat()}. Sets: `{arguments.sets}`. Labels: `{arguments.labels}` ({arguments.labeler}).",
-        f"People: {', '.join(people)}. Each person is tested by models trained on everyone else.",
-        f"{len(labeled)} labeled, usable reps; {unusable} unusable reps left out. "
+        f"People: {', '.join(people)}. Each person's real reps are tested by models trained without them."
+        + (f" Simulated people: `{arguments.sim}` ({len(simulated)} reps)." if arguments.sim else ""),
+        f"{len(labeled)} labeled, usable real reps; {unusable} unusable reps left out. "
         f"Seed {arguments.seed}, {arguments.epochs} epochs, device {device.type}, feature version {FEATURE_VERSION}.", "",
         "F1 treats \"present\" as positive and uses only reps labeled present or absent. \"Can't tell (labels)\" is",
-        "the share of reps the labelers said the view doesn't show. \"Rules can't tell\" is the share of labeled reps",
-        "where the rule abstained; those count as not flagged.", "",
+        "the share of reps the labelers said the view doesn't show. \"Rules F1\" counts the rule's \"can't tell\" as not",
+        "flagged; \"Rules F1 judged\" scores only reps it gave a verdict on, and \"Rules can't tell\" is how many it didn't.",
+        "Model columns are architecture/recipe: real, sim, or sim+real training reps.", "",
+        "Macro-F1 per held-out person (both views):", "", *person_lines, "",
     ] + all_lines + natural_lines
     (arguments.out / "report.md").write_text("\n".join(report) + "\n")
     (arguments.out / "metrics.json").write_text(json.dumps(
         {"all": all_metrics, "natural": natural_metrics, "people": people, "seed": arguments.seed,
-         "epochs": arguments.epochs, "featureVersion": FEATURE_VERSION}, indent=1))
+         "epochs": arguments.epochs, "featureVersion": FEATURE_VERSION, "models": models_used,
+         "trainingReps": sizes, "sim": str(arguments.sim) if arguments.sim else None}, indent=1))
     print(f"\nwrote {arguments.out / 'report.md'}")
 
     if arguments.save_models:
         arguments.save_models.mkdir(parents=True, exist_ok=True)
         for exercise, errors in ERRORS.items():
             reps = [rep for rep in labeled if rep.exercise == exercise]
-            if len({rep.participant for rep in reps}) < 1:
+            sim_reps = [rep for rep in simulated if rep.exercise == exercise]
+            # Everyone, so no one is held out: "-" matches no participant.
+            available = recipes("-", reps, sim_reps)
+            recipe = "sim+real" if "sim+real" in available else next(iter(available), None)
+            if recipe is None:
                 continue
-            models = train_models(reps, errors, arguments.epochs, device)
+            train = available[recipe]
+            models = train_models(train, errors, arguments.epochs, device)
             torch.save({
                 "exercise": exercise, "errors": errors, "featureVersion": FEATURE_VERSION,
                 "frameFeatures": FRAME_FEATURES + ["view_front"], "summaryFeatures": SUMMARY_FEATURES + ["view_front"],
                 "mlp": models["mlp"].cpu().state_dict(), "cnn": models["cnn"].cpu().state_dict(),
                 "summaryMean": models["summary_norm"].mean, "summaryStd": models["summary_norm"].std,
                 "sequenceMean": models["sequence_norm"].mean, "sequenceStd": models["sequence_norm"].std,
-                "people": sorted({rep.participant for rep in reps}), "reps": len(reps),
+                "people": sorted({rep.participant for rep in reps}), "reps": len(train), "recipe": recipe,
+                "simulatedPeople": len({rep.participant for rep in sim_reps}),
             }, arguments.save_models / f"{exercise}.pt")
-            print(f"saved {arguments.save_models / f'{exercise}.pt'} ({len(reps)} reps)")
+            print(f"saved {arguments.save_models / f'{exercise}.pt'} ({recipe}, {len(train)} reps)")
 
 
 if __name__ == "__main__":
