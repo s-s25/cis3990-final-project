@@ -28,7 +28,7 @@
 
 #v(0.5em)
 #block(inset: (x: 2em))[
-  *Abstract.* FormCoach is an iPhone app that counts squats, push-ups, and sit-ups and flags form mistakes as they happen, entirely on the phone. It runs MediaPipe's pose model on the camera feed, finds each rep with a small state machine, and judges the rep two ways: with hand-written joint-angle rules, and with a 43 KB convolutional network running in Core ML. We asked how much a trained classifier gains over rules, and at what cost on the phone. The pipeline runs at 20 to 30 pose results per second on an iPhone 16 Pro Max and gives feedback about 72 ms after a rep ends. The classifier adds under a millisecond per rep. Because only the two of us could be recorded, we built a simulator that turns our own recorded reps into new people with known form errors, filmed by a virtual phone, and we fitted its noise to real recordings. On unseen simulated people the trained models reach a macro-F1 of 0.92 to 0.99 against 0.23 to 0.57 for the rules. Most of that gap comes from the rules declining to judge errors their camera view can't show. On real reps, models trained only on simulation did no better than the rules. #todo[one sentence with the cross-person result from December 12: train on one of us, test on the other.]
+  *Abstract.* FormCoach is an iPhone app that counts squats, push-ups, and sit-ups and flags form mistakes as they happen, entirely on the phone. It runs MediaPipe's pose model on the camera feed, finds each rep with a small state machine, and judges the rep two ways: with hand-written joint-angle rules, and with a 43 KB convolutional network running in Core ML. We asked how much a trained classifier gains over rules, and at what cost on the phone. The pipeline runs at 20 to 30 pose results per second on an iPhone 16 Pro Max and gives feedback about 72 ms after a rep ends. The classifier adds under a millisecond per rep. Because only the two of us could be recorded, we built a simulator that turns our own recorded reps into new people with known form errors, filmed by a virtual phone, and we fitted its noise to real recordings. On unseen simulated people the trained models reach a macro-F1 of 0.91 to 1.00 against 0.07 to 0.71 for the rules. Most of that gap comes from the rules declining to judge errors their camera view can't show: on the reps they do judge, the rules nearly match the models, except on front-view push-ups. On real reps, models trained only on simulation did no better than the rules. #todo[one sentence with the cross-person result from December 12: train on one of us, test on the other.]
 ]
 
 = Introduction
@@ -154,9 +154,9 @@ Two people can't show a model the range of bodies, tempos, and camera placements
 
 *Form errors.* With real labelled reps, half of the reps meant to show an error are real reps that showed it. The rest have it put in: depth and range errors replay the real rep turned around at 42 to 60% of its depth, so even shallow reps are made of real poses; lean, knee valgus, heel lift, hip sag and pike, elbow flare, feet lifting, and neck pull move joints, with the change growing toward the deepest point of the rep.
 
-*The virtual phone* is placed in front of the person (0°) or beside them (±90°), with ±6° of placement error, at a chosen height and distance, in portrait for squats and landscape otherwise, and projects the skeleton into the frame. A placement set turns it 15, 30, or 45° toward the other view.
+*The virtual phone* is placed in front of the person (0°) or beside them (±90°), with ±6° of placement error, at a chosen height and distance, in portrait for squats and landscape otherwise, and projects the skeleton into the frame. A placement set turns it 15, 30, or 45° toward the other view. Between the two views, jitter and visibility are blended from the front and side fits by how far the camera is turned; no real recording checks that blend.
 
-*Estimator errors.* We fitted these to the real sets rather than guessing: image jitter, 3D jitter, and visibility for each joint group on the near and far side, per exercise and view. One effect surprised us. MediaPipe's 3D landmarks squeeze the range of motion toward the average pose: a real push-up's elbows read 170° to 49° in the image but 155° to 84° in 3D. We measured the share of the range the 3D landmarks keep (0.62 for side-view push-ups, 0.88 for side-view squats) and apply it.
+*Estimator errors.* We fitted these to the real sets rather than guessing: image jitter, 3D jitter, and visibility for each joint group on the near and far side, per exercise and view. One effect surprised us. MediaPipe's 3D landmarks squeeze the range of motion toward the average pose: a real push-up's elbows read 170° to 49° in the image but 155° to 84° in 3D. We measured the share of the range the 3D landmarks keep (0.62 for side-view push-ups, 0.88 for side-view squats) and apply it. November had no front-view push-ups or sit-ups, so those borrow jitter and visibility from front-view squats and the range squeeze from their own side view.
 
 Simulated sets are written in the app's set format and replayed through the app's code, and each counted rep is matched to the true rep containing its deepest point. A simulated person's code names the real person they're based on (`T02-S04`), so a model tested on T02 never trains on anyone built from T02.
 
@@ -174,61 +174,57 @@ We compared simulated sets with T01's real ones in three ways: the noise itself,
     [Features more than 1 SD apart], [19%], [13%], [39%], [39%],
     [Real-vs-simulated AUC], [0.96], [0.97], [1.00], [1.00],
   ),
-  caption: [Simulated sets compared with T01's real November sets. v1 is the simulator behind the results in Section 6.2; v2 fixes the problems it exposed. The v2 noise was fitted on these same real sets, so its match is in-sample. #todo[add the out-of-sample check: fit on T01, compare with T02.]],
+  caption: [Simulated sets compared with T01's real November sets. v1 is the first version; v2 fixes the problems it exposed and is behind every simulated result in Section 6. The v2 noise was fitted on these same real sets, so its match is in-sample. #todo[add the out-of-sample check: fit on T01, compare with T02.]],
 ) <fidelity>
 
 The comparison found a real bug. In version 1, people were turned to face the camera by their toes, and MediaPipe's 3D feet in one base set pointed 45° away from the shoulders, so about half of the "side" views were really three-quarter views (shoulder spread 0.38 against 0.05). It also found that image jitter was 3 to 10 times too high and the far side of the body far too visible. Version 2 fixes all three. The real-vs-simulated AUC stays near 1, because with 12 to 24 real reps and 124 features a classifier can always find some difference; the feature gap shows the progress better. The largest remaining gaps are arm posture (in T01's front-view sets the arms were held out in front, and simulated people vary) and knee width in the side-view 3D landmarks, which MediaPipe overstates.
 
 = Evaluation
 
-Unless noted, the phone is an iPhone 16 Pro Max running iOS 27, using the front camera at 720p, with the Heavy pose model on the GPU. Simulated results use version 1 of the simulator: 16 people built from T01's November reps, 384 sets and 2,304 reps, each person tested by models trained on the other 15. #todo[rerun Sections 6.1 and 6.2 on simulator v2 built from both of us, if time allows; otherwise keep v1 and say so.] *Every simulated number is a best case*: simulated errors are cleaner than real ones, and all of that motion comes from one person.
+Unless noted, the phone is an iPhone 16 Pro Max running iOS 27, using the front camera at 720p, with the Heavy pose model on the GPU. Simulated results use version 2 of the simulator: 16 people built from T01's November reps, 544 sets and 3,296 reps, each person tested by models trained on the other 15. We leave simulated sit-ups out of the comparisons: all of their motion comes from one real half-rep, mirrored. *Every simulated number is a best case*: simulated errors are cleaner than real ones, and all of that motion comes from one person.
 
 == Rep counting
 
 #figure(
   table(columns: 5, align: (left, center, center, center, center),
     table.header[Exercise][View][Real (Nov. 10)][Real (Dec. 12)][Simulated],
-    [Squat], [front], [12 / 12], [#todo[n]], [91.0%],
+    [Squat], [front], [12 / 12], [#todo[n]], [92.9%],
     [Squat], [side], [24 / 24], [#todo[n]], [100%],
-    [Push-up], [front], [–], [#todo[n]], [96.9%],
-    [Push-up], [side], [5 / 5], [#todo[n]], [94.6%],
+    [Push-up], [front], [–], [#todo[n]], [97.6%],
+    [Push-up], [side], [5 / 5], [#todo[n]], [99.8%],
     [Sit-up], [front], [–], [#todo[n]], [–],
     [Sit-up], [side], [–], [#todo[n]], [–],
   ),
   caption: [Rep counting. Real counts are reps counted over reps done, from video; simulated is the share of true reps counted, with extras counted against it. The November push-up count is after the plank-angle fix (7 counted live before it).],
 ) <counting>
 
-The proposal's target was 95%. On real sets the counter missed nothing and counted nothing extra once the push-up fix was in. On simulated sets, side-view squats were counted perfectly and front-view squats were the weakest, at 91%.
+The proposal's target was 95%. On real sets the counter missed nothing and counted nothing extra once the push-up fix was in. On simulated sets, side-view squats were counted perfectly and front-view squats were the weakest, at 93%.
 
-Camera placement matters more than anything else we varied. Turning the camera away from square-on hurts the front view first (@placement): at 30° front-view squat counting falls to 78%, and at 45° to 48%, mostly because extra reps are counted. Side views hold up to 30°.
+Camera placement matters more than anything else we varied (@placement). Front-view squats hold near 90% up to 30° of turn, then collapse to 32% at 45°: the far hip and ankle fall below the counter's visibility cutoff, in the worst sets in every frame, so reps go uncounted. Push-ups lose counts gradually in both views, to 83 to 87% at 45°. Side-view squats stay perfect up to 30°. Because visibility between the two views is blended rather than measured, the 45° numbers are the least certain.
 
 #figure(
-  table(columns: 6, align: (left, left, center, center, center, center),
-    table.header[Exercise][View][0°][15°][30°][45°],
-    [Squat], [front], [97%], [98%], [78%], [48%],
-    [Squat], [side], [100%], [100%], [100%], [97%],
-    [Push-up], [front], [98%], [95%], [87%], [60%],
-    [Push-up], [side], [95%], [97%], [80%], [65%],
-  ),
-  caption: [Simulated rep counting by how far the camera is turned from its intended angle, for 6 people never used in training (96 sets, 960 reps).],
+  image("figures/placement.svg", width: 78%),
+  caption: [Simulated rep counting by how far the camera is turned from its intended angle, for 6 people never used in training (96 sets, 960 reps). Counting accuracy is one minus the count error over the true reps, so extra reps count against it like missed ones.],
 ) <placement>
 
 == Rules versus trained models
 
-*Unseen simulated people.* @sim-f1 shows macro-F1 over each exercise's errors. The models are far ahead, but the comparison flatters them in a specific way: a rule that says can't tell counts as not flagging. The rules decline, by design, to judge an error from a view that can't show it, so knee valgus from the side and hip sag from the front score 0 for the rules and 0.88 to 1.00 for the models. Even where the rules do judge, the models were better on simulated reps, most of all for elbow flare (0.32 against 0.93 to 0.96) and partial range in push-ups (0.42 to 0.61 against 1.00). The partial-range rule's lockout limit of 155° is above what MediaPipe's 3D elbow angle reaches on T01's straight-armed push-ups (152° to 154°), so it flags clean reps: the squeezed 3D range in Section 5 again.
+*Unseen simulated people.* @sim-f1 shows macro-F1 over each exercise's errors. The models are far ahead, but the comparison flatters them in a specific way: a rule that says can't tell counts as not flagging. The rules decline, by design, to judge an error from a view that can't show it, so knee valgus from the side and hip sag from the front score 0 for the rules and 0.99 to 1.00 for the models. Scored only on the reps they judged, the rules nearly match the models on squats from the front (0.96 against 0.91 to 0.93) and push-ups from the side (0.95 against 0.99 to 1.00). Front-view push-ups are the exception, and the cause there is the simulator rather than the rules. The elbow-flare rule judged every simulated flared rep and flagged none, because the flare the simulator adds never reaches the rule's 75° limit. The partial-range rule flagged 468 of 472 clean reps: from the front it reads the 3D elbow angle, and simulated front views borrow the side view's squeezed range. Neither could be checked before we had real front-view push-ups. #todo[check both rules on the December 12 front-view push-ups.]
+
+*A rule fixed on real reps.* The push-up partial-range rule's lockout limit was 155°, and on T01's real side-view push-ups it flagged 2 of 5 straight-armed reps. The elbow angle in the image peaked at 162 to 168°, but a rep runs from just after one lockout to just as the arms lock again, so only a frame or two show it, and held for 0.1 s the angle was 153 to 158°. We lowered the limit to 150°, which flags none of the five.
 
 #figure(
-  table(columns: 5, align: (left, left, center, center, center),
-    table.header[Exercise][View][Rules][MLP][CNN],
-    [Squat], [front], [0.37], [0.94], [0.95],
-    [Squat], [side], [0.42], [0.93], [0.92],
-    [Push-up], [front], [0.23], [0.98], [0.99],
-    [Push-up], [side], [0.57], [0.97], [0.98],
+  table(columns: 6, align: (left, left, center, center, center, center),
+    table.header[Exercise][View][Rules][Rules, judged][MLP][CNN],
+    [Squat], [front], [0.48], [0.96], [0.93], [0.91],
+    [Squat], [side], [0.43], [0.85], [0.96], [0.94],
+    [Push-up], [front], [0.07], [0.14], [1.00], [1.00],
+    [Push-up], [side], [0.71], [0.95], [1.00], [0.99],
   ),
-  caption: [Macro-F1 on unseen *simulated* people (simulator v1). A rule's can't tell counts as not flagged.],
+  caption: [Macro-F1 on unseen *simulated* people (simulator v2). A rule's can't tell counts as not flagged; "Rules, judged" scores only the reps a rule gave a verdict on. Heel lift is switched off, so the rules never judge it.],
 ) <sim-f1>
 
-*Real reps, simulation-trained models.* Run on T01's November reps the simulator didn't use, with labels taken from each set's intent, the simulation-trained models did no better than the rules. Of five deliberately shallow squats, video review found only two actually shallow, and all three methods flagged those two. On forward lean the rules flagged 5 of 6 deliberate reps, the MLP 4 and the CNN 2. The MLP also flagged heel lift on 10 of 11 real squats with flat heels: real foot landmarks are noisier than version 1 simulated them, which is what prompted fitting the noise in version 2. With 25 test reps from one person, this is a sanity check, not a result.
+*Real reps, simulation-trained models.* Run on T01's November reps the simulator didn't use, with labels taken from each set's intent, the simulation-trained models did no better than the rules. Of five deliberately shallow squats, video review found only two actually shallow, and all three methods flagged those two. On forward lean the rules flagged 5 of 6 deliberate reps, and both models 4. None of the three flagged any of 5 deliberate knee-valgus reps from the front. Version 1's MLP had flagged heel lift on 10 of 11 real squats with flat heels, because version 1's foot landmarks were far cleaner than real ones; that is what prompted fitting the noise in version 2. With 25 test reps from one person, this is a sanity check, not a result.
 
 *Real reps, cross-person.* #todo[December 12 results from `train.py --sim`: each of us tested by models trained on the other, comparing rules, rules on judged reps only, real-only, sim-only, and sim+real training. Fill @cross.]
 
@@ -247,7 +243,7 @@ Camera placement matters more than anything else we varied. Turning the camera a
 
 == Front versus side
 
-#todo[Replace with the December 12 paired-view table: per error, rules and model F1 from the front and from the side on the same reps.] On simulated people the trained models detect every error from both views with F1 of at least 0.86, including errors our taxonomy rated "poor" from that view: knee valgus from the side (0.88 to 0.92), hip sag and pike from the front (0.99 to 1.00). This says the simulated 3D landmarks carry the information, not that real ones do; how a model sees an error from the "wrong" view depends on how well the simulator models MediaPipe's depth error, and our fidelity check shows that's where the simulator is weakest. For squat depth from the front, real 3D knee angles at the bottom of T01's full squats (52° to 69°) matched the side view's (53° to 67°), so a front-view depth rule on the 3D angle is plausible; it flagged none of 12 full front-view squats.
+#todo[Replace with the December 12 paired-view table: per error, rules and model F1 from the front and from the side on the same reps.] On simulated people the trained models detect every error from both views with F1 of at least 0.93, except heel lift (0.73 to 0.87), including errors our taxonomy rated "poor" from that view: knee valgus from the side (0.99), hip sag and pike from the front (1.00). This says the simulated 3D landmarks carry the information, not that real ones do; how a model sees an error from the "wrong" view depends on how well the simulator models MediaPipe's depth error, and our fidelity check shows that's where the simulator is weakest. For squat depth from the front, real 3D knee angles at the bottom of T01's full squats (52° to 69°) matched the side view's (53° to 67°), so a front-view depth rule on the 3D angle is plausible; it flagged none of 12 full front-view squats.
 
 == Cost on the phone
 
@@ -268,7 +264,7 @@ Camera placement matters more than anything else we varied. Turning the camera a
   caption: [On-device cost on an iPhone 16 Pro Max (iOS 27). The camera delivers 30 frames per second; frames that arrive while the pose model is busy are dropped.],
 ) <cost>
 
-The trained classifier is nearly free next to pose estimation: it runs once per rep, not per frame, and takes under a millisecond on a Mac, almost all of it computing features. Int8 quantization shrank it 3.4× without changing a single decision on simulated test reps. The pose model is where the budget goes. On Penn Action @zhang2013actemes clips, Heavy put 87% of squat landmarks within 10% of the annotated joint against 85% for Full and 81% for Lite, and took nearly twice as long as Full; on the phone Full kept up with the camera at 30 results per second and Heavy managed about 24. #todo[Lite on the phone, Dec. 12.]
+The trained classifier is nearly free next to pose estimation: it runs once per rep, not per frame, and takes under a millisecond on a Mac, almost all of it computing features. Int8 quantization shrank it 3.3×, from 145 KB to 43 KB, without changing a single one of 932 decisions on simulated squat and push-up reps (one per rep and error). The pose model is where the budget goes. On Penn Action @zhang2013actemes clips, Heavy put 87% of squat landmarks within 10% of the annotated joint against 85% for Full and 81% for Lite, and took nearly twice as long as Full; on the phone Full kept up with the camera at 30 results per second and Heavy managed about 24. #todo[Lite on the phone, Dec. 12.]
 
 = Discussion
 

@@ -40,6 +40,43 @@ How close the simulated sets are to the real ones. The feature gap is the median
 
 **Rep counting on version 2 sets:** 603 of 618 true reps counted and matched, with no extra reps. Squats were 209 of 216 and push-ups 213 of 216; sit-ups, new in version 2, were 181 of 186. These are 3 simulated people from T01 only, and they're replaced after December 12.
 
+## Results on version 2 (December 12, 2026)
+
+**Measured on:** 16 simulated people (T01-S01 to S16, 544 sets, 3,296 true reps) and 6 placement people (T01-S21 to S26, 144 sets, 1,440 reps), all built from T01's November 10 sets with the noise in `analysis/sim_noise.json` (fitted on those sets). Replayed through the app's code at commit `c34766a` (push-up lockout limit 150°) plus the profile fix below. Models trained on a MacBook Pro (MPS), seed 0, 300 epochs; each person is tested by models trained on the other 15. These replace the version 1 numbers in the sections below, which stay as the record of December 7. Sit-ups are left out of the rules-vs-models comparison: their motion comes from one real half-rep, mirrored.
+
+**A bug found on the way.** A missing noise profile fell back to the same exercise's other view, so front-view push-ups (no real ones in November) got side-view visibility, where the far arm is almost never visible. Head-on that doesn't matter, but turned 15° one arm counts as far, drops under the counter's 0.5 visibility cutoff, and whole sets went uncounted: front-view push-ups counted 98%, 50%, 32%, and 43% at 0, 15, 30, and 45°. Now a missing profile takes jitter and visibility from another exercise in the same view, and the 3D range squeeze from the same exercise's other view (`noise_profile` in `simulate.py`). Front-view push-ups then count 98, 95, 90, and 83%. Nothing else changed: the other combinations have their own profiles.
+
+Macro-F1, unseen simulated people. "Judged" scores only the reps the rule gave a verdict on.
+
+| Exercise | View | Rules | Rules, judged | MLP | CNN |
+|---|---|---|---|---|---|
+| Squat | front | 0.48 | 0.96 | 0.93 | 0.91 |
+| Squat | side | 0.43 | 0.85 | 0.96 | 0.94 |
+| Push-up | front | 0.07 | 0.14 | 1.00 | 1.00 |
+| Push-up | side | 0.71 | 0.95 | 1.00 | 0.99 |
+
+- Where the rules judge, they nearly match the models, except on front-view push-ups.
+- `pushup_elbow_flare` from the front judged all 111 simulated flared reps and flagged none: the simulated flare (elbows moved out by 8 to 14% of height) never reaches 75° as the rule measures it. No real flared push-up existed to compare against before December 12.
+- `pushup_partial_rom` from the front flagged 468 of 472 clean reps. From the front it reads the 3D elbow angle, and the simulator applies the side view's squeeze (0.62) there, so simulated tops stay under 150°. Check both rules on the December 12 front-view push-ups.
+- The models' weakest error is heel lift (F1 0.73 to 0.87); every other squat and push-up error is at least 0.93 in both views.
+
+Rep counting, main set: squat front 92.9%, squat side 100%, push-up front 97.6%, push-up side 99.8% (3,222 of 3,296 true reps matched across all exercises, 2 extra). Placement set, accuracy by camera turn:
+
+| Exercise | View | 0° | 15° | 30° | 45° |
+|---|---|---|---|---|---|
+| Squat | front | 92% | 90% | 88% | 32% |
+| Squat | side | 100% | 100% | 100% | 92% |
+| Push-up | front | 98% | 95% | 90% | 83% |
+| Push-up | side | 98% | 100% | 92% | 87% |
+
+At 45° front-view squats lose the far hip and ankle: in the sets that counted least, all six joints the counter needs were visible in 0 to 15% of frames. Visibility between the views is blended from the front and side fits by the sine of the turn, not measured, so the 45° numbers are the least certain.
+
+Core ML: fp32 145 KB, fp16 77 KB, int8 43 KB per exercise; int8 changed none of 932 squat and push-up decisions (one per rep and error) on the placement people at 0°.
+
+Real-rep check (T01's November reps not used as base motion, labels from each set's intent, 25 reps): forward lean, rules 5 of 6 deliberate reps, MLP and CNN 4; depth, all three flag the 2 reps video showed were actually shallow; knee valgus from the front, none of the three flags any of 5 deliberate reps.
+
+Commands: as in Reproduce below, with `../data/sim-v2` and `../data/sim-v2-placement`, models in `../data/sim-v2/models`, Core ML in `../data/coreml-sim-v2`, results in `../data/results/sim-v2-train` and `../data/results/sim-v2-results`. The report's figure: `.venv/bin/python plot_placement.py ../data/results/sim-v2-results/results.json ../docs/report/figures/placement.svg`.
+
 ## Why simulation
 
 We chose not to go through the IRB process, so no one outside the team has been recorded (see [irb/README.md](irb/README.md)). The planned recording day with both team members didn't happen before the presentation. Instead, simulated people are built on top of our own recorded reps, with form errors put in on purpose so every rep's label is exact.
