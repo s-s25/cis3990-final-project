@@ -448,4 +448,15 @@ private func runReps(
         #expect(!String(decoding: data, as: UTF8.self).contains("battery"))
         #expect(try SetRecord.decode(from: data).runtimeSummary.battery == nil)
     }
+
+    @Test func memoryFootprintRoundTripsAndOlderSetsDecode() throws {
+        var record = sample()
+        #expect(try SetRecord.decode(from: record.encoded()).runtimeSummary.memoryPeakMB == nil)
+        record.runtimeSummary.memoryPeakMB = 212.5
+        record.runtimeSummary.memoryMeanMB = 190.25
+        #expect(try SetRecord.decode(from: record.encoded()) == record)
+        let object = try #require(JSONSerialization.jsonObject(with: record.encoded()) as? [String: Any])
+        let runtime = try #require(object["runtimeSummary"] as? [String: Any])
+        #expect(runtime["memoryPeakMB"] as? Double == 212.5)
+    }
 }

@@ -86,6 +86,10 @@ nonisolated final class FramePipeline: @unchecked Sendable {
         var inferenceCount = 0
         var thermalPeak = ProcessInfo.ThermalState.nominal
         var thermalTimeline: [SetRecord.ThermalChange] = []
+        var memoryPeakMB = 0.0
+        var memoryTotalMB = 0.0
+        var memorySamples = 0
+        var lastMemorySampleMs: Int?
     }
 
     /// Recovers if MediaPipe never answers for a frame, which would otherwise stall pose until relaunch.
@@ -352,6 +356,13 @@ nonisolated final class FramePipeline: @unchecked Sendable {
                 state: Self.name(thermalState)
             ))
         }
+        if recording.lastMemorySampleMs.map({ estimate.timestampMs - $0 >= 1000 }) ?? true,
+           let megabytes = MemoryFootprint.megabytes() {
+            recording.lastMemorySampleMs = estimate.timestampMs
+            recording.memoryPeakMB = max(recording.memoryPeakMB, megabytes)
+            recording.memoryTotalMB += megabytes
+            recording.memorySamples += 1
+        }
 
         if var rep = update.completedRep {
             let offset = Int64(startMs)
@@ -405,7 +416,9 @@ nonisolated final class FramePipeline: @unchecked Sendable {
                 meanInferenceMs: recording.inferenceTotalMs / Double(max(recording.inferenceCount, 1)),
                 thermalPeak: Self.name(recording.thermalPeak),
                 battery: battery,
-                thermalTimeline: recording.thermalTimeline
+                thermalTimeline: recording.thermalTimeline,
+                memoryPeakMB: recording.memorySamples > 0 ? recording.memoryPeakMB : nil,
+                memoryMeanMB: recording.memorySamples > 0 ? recording.memoryTotalMB / Double(recording.memorySamples) : nil
             )
         )
     }
@@ -438,6 +451,21 @@ nonisolated final class FramePipeline: @unchecked Sendable {
         case .critical: "critical"
         @unknown default: "unknown"
         }
+    }
+}
+
+/// The app's physical memory footprint: the figure Xcode's memory gauge shows and iOS uses to end apps that use too much.
+nonisolated enum MemoryFootprint {
+    static func megabytes() -> Double? {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        guard result == KERN_SUCCESS else { return nil }
+        return Double(info.phys_footprint) / 1_048_576
     }
 }
 

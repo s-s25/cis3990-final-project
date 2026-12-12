@@ -28,3 +28,8 @@ DerivedData/
 
 *.mp4
 *.mov
+
+
+# Personal signing (see FormCoach/Signing.xcconfig)
+
+Signing.local.xcconfig

@@ -91,6 +91,10 @@ public struct SetRecord: Codable, Equatable, Sendable {
         public var battery: Battery?
         /// Each change of thermal state during the set, starting with the state at the first frame.
         public var thermalTimeline: [ThermalChange]?
+        /// The app's physical memory footprint, sampled about once a second, in megabytes. Missing in sets
+        /// recorded before December 11, 2026.
+        public var memoryPeakMB: Double?
+        public var memoryMeanMB: Double?
 
         public init(
             framesCaptured: Int,
@@ -99,7 +103,9 @@ public struct SetRecord: Codable, Equatable, Sendable {
             meanInferenceMs: Double,
             thermalPeak: String,
             battery: Battery? = nil,
-            thermalTimeline: [ThermalChange]? = nil
+            thermalTimeline: [ThermalChange]? = nil,
+            memoryPeakMB: Double? = nil,
+            memoryMeanMB: Double? = nil
         ) {
             self.framesCaptured = framesCaptured
             self.framesWithPose = framesWithPose
@@ -108,6 +114,8 @@ public struct SetRecord: Codable, Equatable, Sendable {
             self.thermalPeak = thermalPeak
             self.battery = battery
             self.thermalTimeline = thermalTimeline
+            self.memoryPeakMB = memoryPeakMB
+            self.memoryMeanMB = memoryMeanMB
         }
     }
 
