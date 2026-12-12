@@ -67,7 +67,7 @@ At first Python parsed the landmarks as doubles while Swift reads floats, and th
 
 - **Per rep, on the Mac:** features and prediction took a median of 0.38 ms, and 0.64 ms at most, over the 2,275 simulated reps. The export measured prediction alone at about 0.03 ms, so the features are most of the cost.
 - **Loading, on the simulator:** 251 ms for the first model, which includes Core ML's setup, and 53 ms for the second. This happens once at launch.
-- **On the phone:** not measured yet. The HUD's "Model" row shows each rep's time, and each saved rep has `latencyMs`.
+- **On the phone:** not measured yet. The HUD's "Model" row shows each rep's time, and each saved rep has `latencyMs`. Since December 12 the app opens in coach mode, where the HUD is hidden: turn on **Show metrics** or **Research mode** in settings to see it.
 
 ## To check on a real phone
 
