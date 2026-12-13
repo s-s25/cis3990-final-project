@@ -49,15 +49,15 @@ The app checks every finished rep against these rules (`FormRules` in `FormCoach
 
 | ID | Judged from | Flagged when | Starting threshold |
 |---|---|---|---|
-| `squat_knee_valgus` | Front | A knee sits inside the line from its hip to its ankle | 0.2 shoulder widths |
+| `squat_knee_valgus` | Front | A knee sits inside the line from its hip to its ankle | 0.06 shoulder widths (was 0.2 until December 12, 2026; see `fixes-on-t01.md`) |
 | `squat_forward_lean` | Side | Torso angle from vertical | Over 45° |
 | `squat_heels_lift` | Off | Heel-to-toe line rises above its flattest angle in the rep | Over 12°, too noisy so far |
 | `squat_insufficient_depth` | Side | Thigh still above horizontal at the deepest point | Over 20° |
-| `squat_insufficient_depth` | Front | 3D knee angle doesn't close far enough at the deepest point | Over 85°, not yet tested on a shallow front-view set |
+| `squat_insufficient_depth` | Front | 3D knee angle doesn't close far enough at the deepest point | Over 85°; caught 6 of 6 shallow reps on December 12 |
 | `pushup_hips_sag` | Side | Hip below the line from shoulder to ankle | 0.07 body lengths |
 | `pushup_hips_pike` | Side | Hip above that line | 0.08 body lengths |
-| `pushup_elbow_flare` | Front | Upper arm angle from the torso, in the plane of the back, near the bottom | Over 75° |
-| `pushup_partial_rom` | Both | Elbow doesn't bend below the bottom limit, or doesn't straighten past the top limit | 100° and 150° (was 155° until December 12, 2026) |
+| `pushup_elbow_flare` | Front | Upper arm angle from the torso, in the plane of the back, near the bottom | Over 55° (was 75° until December 12, 2026; see `fixes-on-t01.md`) |
+| `pushup_partial_rom` | Side (both until December 12, 2026) | Elbow doesn't bend below the bottom limit, or doesn't straighten past the top limit | 100° and 150° (was 155° until December 12, 2026) |
 | `situp_neck_pull` | Both | Hands within reach of the head, and the neck bends forward from the torso | Wrist within 0.25 m of the nose; over 35° beyond the rep's most neutral point |
 | `situp_feet_lift` | Side | Ankle rises off its resting height | 0.15 shin lengths |
 | `situp_partial_rom` | Both | Torso doesn't get high enough at the top, or low enough at the bottom | 60° and 25° above horizontal |
