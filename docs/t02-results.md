@@ -1,6 +1,6 @@
 # T02: the held-out test
 
-**Measured December 12, 2026, night**, on T02's 8 sets recorded that evening (8:28 to 8:38 PM). They arrived after the counter and rule fixes in [`fixes-on-t01.md`](fixes-on-t01.md) and after both model candidates in [`model-candidates.md`](model-candidates.md) were frozen. Nothing was tuned on them. Commands are in [`adding-t02.md`](adding-t02.md); results are in `data/results/t02/`. Counting comes from `real_counts.py`; the form table comes from `t02_check.py ../data/replay/t02 ../data/rep_truth_2026-12-12-T02.csv A=../data/sim-v3/models B=../data/simreal-v4/models`.
+**Measured December 12, 2026**, on T02's 8 sets. They arrived after the counter and rule fixes in [`fixes-on-t01.md`](fixes-on-t01.md) and after both model candidates in [`model-candidates.md`](model-candidates.md) were frozen. Nothing was tuned on them. Commands are in [`adding-t02.md`](adding-t02.md); results are in `data/results/t02/`. Counting comes from `real_counts.py`; the form table comes from `t02_check.py ../data/replay/t02 ../data/rep_truth_2026-12-12-T02.csv A=../data/sim-v3/models B=../data/simreal-v4/models`.
 
 ## The sets
 

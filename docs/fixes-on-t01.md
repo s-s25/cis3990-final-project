@@ -1,6 +1,6 @@
 # Fixes developed on T01's sets
 
-**Started December 12, 2026, evening.** [`december-12-results.md`](december-12-results.md) measured what went wrong on T01's December 12 recordings, as a test. The fixes below were developed on those same sets, plus T01's November sets. From here on, all of T01's sets count as development data: numbers measured on them are development results, not a test. The held-out test is T02's sets, if they arrive (see [`adding-t02.md`](adding-t02.md)). Nothing is tuned on T02.
+**Started December 12, 2026.** [`first-real-test.md`](first-real-test.md) measured what went wrong on T01's December 12 recordings, as a test. The fixes below were developed on those same sets, plus T01's November sets. From here on, all of T01's sets count as development data: numbers measured on them are development results, not a test. The held-out test is T02's sets, if they arrive (see [`adding-t02.md`](adding-t02.md)). Nothing is tuned on T02.
 
 All numbers come from replaying the saved sets through the changed code with `formcoach-replay`, scored with `analysis/real_counts.py` against the hand counts in `data/rep_truth_2026-12-12.csv`. On December 12 the replay matched the phone on all 23 sets.
 
@@ -34,7 +34,7 @@ The changes, all in [`RepSignal.swift`](../FormCoach/Packages/FormCoachCore/Sour
    - During reps the knees sat 0.5 to 1.5 torso lengths above the hips. While sitting down they were below.
    - This removes the 4 extras from sitting down at the start, including a double count that went with them.
 
-4. **Front views count from one side when the other is hidden** (later the same night).
+4. **Front views count from one side when the other is hidden** (added later).
    - The front signal averaged the left and right sides and needed both visible. Simulated people filmed with the camera turned 45 degrees lost the far elbow, hip, or ankle in most frames, so whole sets went uncounted: front push-ups at 45 degrees fell from 83% with the wrists to 13% with the elbows, and front squats were at 32%.
    - Now each side counts when its two joints are visible, and the visible sides are averaged. Turning the camera changes vertical distances very little, so one side measures the same thing.
    - A one-sided frame is skipped when shoulder width is under 0.35 of the torso's length, which means the person is turned side-on. Without that check, November's two-minute front squat setup set (`86EF8EBE`, never scored, with walking and a second person) went from 9 counted reps to 15, all 6 new ones in stretches where the shoulders measured 0.16 to 0.39 of the torso. December 12 front reps measure 0.65 or more; simulated reps at 45 degrees have a median of 0.48.
@@ -48,7 +48,7 @@ Tests: `swift test`, 114 passing, 6 of them new.
 
 ## Form rules
 
-Development results on T01's December 12 reps, replayed with the fixed counter. Labels come from each set's instruction, as in `december-12-results.md`.
+Development results on T01's December 12 reps, replayed with the fixed counter. Labels come from each set's instruction, as in `first-real-test.md`.
 
 | Error, view | Error reps flagged, before | After | Clean reps flagged, before | After |
 |---|---|---|---|---|
