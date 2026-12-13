@@ -431,4 +431,21 @@ private func runReps(
         #expect(summary.reps.count == 1)
         #expect(summary.hasVideo)
     }
+
+    @Test func batteryAndThermalTimelineRoundTrip() throws {
+        var record = sample()
+        record.runtimeSummary.battery = .init(start: .init(level: 0.85, charging: false), end: .init(level: 0.8, charging: false))
+        record.runtimeSummary.thermalTimeline = [.init(ptsMs: 0, state: "nominal"), .init(ptsMs: 600_000, state: "fair")]
+        #expect(try SetRecord.decode(from: record.encoded()) == record)
+        let object = try #require(JSONSerialization.jsonObject(with: record.encoded()) as? [String: Any])
+        let runtime = try #require(object["runtimeSummary"] as? [String: Any])
+        let battery = try #require(runtime["battery"] as? [String: [String: Any]])
+        #expect(battery["start"]?["level"] as? Double == 0.85)
+    }
+
+    @Test func setsRecordedBeforeBatteryLoggingStillDecode() throws {
+        let data = try sample().encoded()
+        #expect(!String(decoding: data, as: UTF8.self).contains("battery"))
+        #expect(try SetRecord.decode(from: data).runtimeSummary.battery == nil)
+    }
 }

@@ -9,6 +9,8 @@ let package = Package(
     ],
     targets: [
         .target(name: "FormCoachCore"),
+        // Re-runs saved sets through the app's rep counter and rules, for the analysis tools. macOS only.
+        .executableTarget(name: "formcoach-replay", dependencies: ["FormCoachCore"]),
         .testTarget(name: "FormCoachCoreTests", dependencies: ["FormCoachCore"]),
     ]
 )

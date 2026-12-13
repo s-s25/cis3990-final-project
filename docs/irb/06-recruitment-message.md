@@ -1,6 +1,6 @@
 # Recruitment message
 
-This is the only text used to invite people. It is sent one person at a time, by text or direct message, to friends and classmates the student investigators already know. It can't be used until the IRB has approved it or issued a not-human-subjects-research determination.
+This is the only text used to invite people. It is sent one person at a time, by text or direct message, to friends and classmates the student investigators already know. It can't be used until the IRB has approved it. When Andrew sends it, the first sentence reads "Stephen and I".
 
 ---
 
@@ -14,4 +14,4 @@ Hi [NAME], Andrew and I are building an iPhone app for our CIS 3990 class projec
 
 There's no payment, and it's completely fine to say no. It won't affect anything between us.
 
-If you're interested, I'll send the consent form with the details and we can find a time. Questions: [YOUR NAME], [PENN EMAIL]. The faculty supervisor is [INSTRUCTOR NAME].
+If you're interested, I'll send the consent form with the details and we can find a time. Questions: Stephen Schmidt (schmidt9@engineering.upenn.edu) or Andrew Chelimo (chelimo@engineering.upenn.edu). The faculty supervisor is Professor Mingmin Zhao.

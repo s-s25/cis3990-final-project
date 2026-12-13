@@ -87,6 +87,7 @@ It loops each rep with the skeleton drawn on the video and shows the taxonomy's 
 - Both label at least 20% of the reps, covering every participant, exercise, and view. If time allows, label everything twice.
 - Measure agreement per error with **Cohen's kappa**, using `analysis/agreement.py <labels-directory> <labeler-a> <labeler-b>`. Below about 0.6, the definition needs tightening: discuss it, update the taxonomy, and relabel that error.
 - Settle disagreements by discussion and keep the agreed label as the final one. Report the kappa from **before** discussion.
+- After measuring agreement, `analysis/merge_labels.py <labels-directory> <labeler-a> <labeler-b>` writes the final labels (`labels/<setId>.final.json`) and lists the reps you disagreed on. Settle those together in the labeling tool with `--labeler final`. Training and evaluation read the final labels.
 
 ## Train and test split
 

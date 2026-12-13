@@ -1,6 +1,6 @@
 # Initial application: draft answers, page by page
 
-Use this only if the IRB says the project is human subjects research. Create it in eIRB (<https://apps.research.upenn.edu/irb>) as an Initial submission. The application itself serves as the protocol; Penn says most social-behavioral studies don't need a standalone protocol document.
+On November 30, 2026, the instructor said to submit this as an expedited Initial application. Create it in eIRB (<https://apps.research.upenn.edu/irb>) as an Initial submission. The application itself serves as the protocol; Penn says most social-behavioral studies don't need a standalone protocol document.
 
 Pages and field names follow Penn's published guidance, which describes the older HSERA layout. eIRB may label them differently. Don't leave any field blank; write "N/A" where a field doesn't apply.
 
@@ -8,7 +8,7 @@ Pages and field names follow Penn's published guidance, which describes the olde
 
 Penn's advice to students: don't stress over the category, the IRB makes the final call, and "if in doubt, select the expedited application by responding that none of the exempt categories apply." An exempt application submitted for non-exempt research may have to be redone as a full application.
 
-**Recommendation: answer that no exempt category applies, then select expedited categories 4 and 6**, unless the IRB tells you otherwise in reply to file 02.
+**Answer that no exempt category applies, then select expedited categories 4 and 6.** This matches the instructor's direction to apply as expedited.
 
 | Option | Fit |
 |---|---|
@@ -33,9 +33,9 @@ The title must match the consent form exactly.
 
 | Field | Answer |
 |---|---|
-| Principal Investigator | [INSTRUCTOR NAME], faculty, Computer and Information Science |
-| Other investigator | Stephen Schmidt (student). Grant yourself edit permission |
-| Study contact | Andrew Chelimo (student) |
+| Principal Investigator | Mingmin Zhao, Assistant Professor, Computer and Information Science (mingminz@cis.upenn.edu) |
+| Other investigators | Stephen Schmidt (student, schmidt9@engineering.upenn.edu) and Andrew Chelimo (student, chelimo@engineering.upenn.edu). Give both edit permission |
+| Study contact | Stephen Schmidt (student) |
 | Responsible org | [CIS DEPARTMENT ORG CODE: ask the CIS department office. Do not use 2100] |
 | Financial interests or intellectual property | None |
 | CITI training | All three people need Human Participants Research training. Upload completion reports under Additional Documents if eIRB shows any as incomplete |
@@ -93,7 +93,7 @@ N/A. Single site, Penn only.
 
 **Study duration.** About 45 minutes per participant, in one visit, with no follow-up. The study runs from approval until December 31, 2026, when identifiable data is deleted.
 
-**Resources necessary for human research protection.** The two student investigators built the app, have tested the full procedure on themselves, and will have completed CITI Human Participants Research training. The faculty PI supervises. Each session is run by one student in a room with clear floor space and an exercise mat. Both students follow the attached session script, and any change to the procedure is submitted as a modification first.
+**Resources necessary for human research protection.** The two student investigators built the app, have tested it on themselves, and will have completed CITI Human Participants Research training. The faculty PI supervises. Each session is run by one student in a room with clear floor space and an exercise mat. Both students follow the attached session script, and any change to the procedure is submitted as a modification first.
 
 ## Populations
 
@@ -145,7 +145,7 @@ The named mistakes are: for squats, shallow depth, leaning forward, knees moving
 
 **Analysis plan.** The two students independently label each repetition for each mistake (present, absent, or can't tell) using the video, and agreement is measured with Cohen's kappa. Participants are split into training and test groups by person. A small neural-network classifier is trained on landmark sequences in Python (PyTorch, scikit-learn) and compared with hand-written joint-angle rules using macro-F1 and per-mistake confusion matrices. Results are reported in aggregate.
 
-**Subject confidentiality.** Files carry a code, never a name. The name-to-code key and signed consent forms are stored apart from the data, in a Penn Box folder limited to the two students and the PI [OR: paper forms held by the PI]. Video is stored only in Penn Box and on the recording phone until transfer, which happens the same day. Video is never placed in the project's code repository, shared, or shown in the report or demo. Video and the key are deleted by December 31, 2026. Landmark files contain coordinates only, with no image.
+**Subject confidentiality.** Files carry a code, never a name. The name-to-code key and signed consent forms are stored apart from the data, in a Penn Box folder limited to the two students and the PI. Signed paper forms are scanned into that folder the same day, and the paper is shredded. Video is stored only in Penn Box and on the recording phone until transfer, which happens the same day. Video is never placed in the project's code repository, shared, or shown in the report or demo. Video and the key are deleted by December 31, 2026. Landmark files contain coordinates only, with no image.
 
 **Subject privacy.** Sessions take place in a private room or quiet space with only the participant and one investigator present. Participants wear their own exercise clothing. The camera records only during sets, and the participant can see when it is recording.
 

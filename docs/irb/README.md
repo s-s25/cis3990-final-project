@@ -1,6 +1,6 @@
 # FormCoach IRB Plan (University of Pennsylvania)
 
-**Status:** drafts, prepared November 16, 2026. Nothing has been submitted. Do not record anyone outside the team until the IRB has answered in writing.
+**Status (December 7, 2026):** Not submitted. On November 30 the instructor said to submit an expedited Initial application; the team prepared the drafts in this folder but chose not to go through the IRB process. The project uses only the team's own recordings, plus sets simulated from them (see [../simulation-results.md](../simulation-results.md)). No one outside the team has been recorded, and no one will be unless the IRB approves in writing first.
 
 Every `[BRACKETED]` item in this folder is something only the team or the instructor can fill in.
 
@@ -14,26 +14,27 @@ Every `[BRACKETED]` item in this folder is something only the team or the instru
   - CITI Human Participants Research training (Social Behavioral) for everyone on the team;
   - sign-off by the PI, then the department chair, before the IRB sees it;
   - the consent form, recruitment text, and session script uploaded with it.
-- **Timing.** Penn publishes no turnaround times. Its student manual recommends starting 2 to 3 months before data collection. The demo is December 2, so a full review is unlikely to finish in time. The NHSR determination is the only route with a realistic chance.
+- **Timing.** Penn publishes no turnaround times. Its student manual recommends starting 2 to 3 months before data collection. The presentation is December 7 and the final submission December 9, so the plan can't depend on approval arriving first.
 
-## Plan
+## Plan (expedited Initial application, November 30)
 
-| # | When | Who | Step | File |
-|---|---|---|---|---|
-| 1 | Today | Both | Email the instructor: ask them to serve as faculty PI if needed, and confirm the project is for the course only | [01-email-to-instructor.md](01-email-to-instructor.md) |
-| 2 | Today | One of you | Email the IRB and book office hours to confirm the NHSR route and whether a faculty PI must be on it | [02-email-to-irb.md](02-email-to-irb.md) |
-| 3 | Today or tomorrow | Both | Complete CITI training (see below). It's only required if the IRB says this is research, but waiting costs days | |
-| 4 | Within 2 days | One of you | Log in to eIRB with PennKey and submit the NHSR application | [03-nhsr-application.md](03-nhsr-application.md) |
-| 5 | In parallel | Both | Fill in the brackets in the Initial application and consent form, so they're ready if the IRB asks for a full submission | [04-initial-application.md](04-initial-application.md), [05-consent-form.md](05-consent-form.md) |
-| 6 | When the IRB answers | Both | Follow the branch below | |
+The instructor directed the expedited route, so the NHSR request (files 02 and 03) isn't needed.
 
-### Branches after the IRB answers
+| # | Who | Step | File |
+|---|---|---|---|
+| 1 | Both | Start CITI Human Participants Research, Social Behavioral track (see below). Records take about 24 hours to reach eIRB | |
+| 2 | One of you | Ask the CIS department office for the org code and who approves for it. Tell that approver the submission is coming | |
+| 3 | One of you | Create the Penn Box folder for video, consent forms, and the code key, shared only with the two students and the PI. The application promises this | |
+| 4 | Both | Fill in the brackets, then paste the consent form into Penn's Word template | [05-consent-form.md](05-consent-form.md), [06-recruitment-message.md](06-recruitment-message.md) |
+| 5 | One of you | In eIRB, create an Initial application with the answers in file 04, upload files 05 to 07, and submit. Save the confirmation code | [04-initial-application.md](04-initial-application.md) |
+| 6 | One of you | Email the instructor so they approve it as PI in eIRB | [01-email-to-instructor.md](01-email-to-instructor.md) |
+| 7 | | The PI approves, then the department approver, then an IRB reviewer. Expedited means one reviewer instead of the full board, but the IRB still issues the approval letter | |
 
-- **"Not human subjects research."** Save the letter. Start participant sessions, still using the consent form and data handling in this folder.
-- **"Submit an Initial application."** Submit file 04 with files 05 to 07 attached. The PI approves it in eIRB, then the department chair, then the IRB reviews it. No participants until the approval or exemption letter arrives.
-- **No answer by about November 23.** Switch to the fallback so Milestone 3 isn't blocked.
+### When the approval letter arrives
 
-### Fallback if approval doesn't arrive in time
+Save the letter. Participant sessions can start, using the consent form, session script, and data handling in this folder. Until then, only the two team members (`T01`, `T02`) are recorded, and the fallback below is the plan.
+
+### Fallback until approval arrives
 
 Train and evaluate on the two team members' own recordings plus Penn Action clips, and report the small subject count as a limitation. Penn's student page says publicly available data needs no submission. Ask two things before relying on this:
 
@@ -63,9 +64,9 @@ Train and evaluate on the two team members' own recordings plus Penn Action clip
 
 | File | Purpose | Goes where |
 |---|---|---|
-| `01-email-to-instructor.md` | Request for a faculty PI and course-only confirmation | Email |
-| `02-email-to-irb.md` | Route question for the IRB | Email, office hours |
-| `03-nhsr-application.md` | Answers for the NHSR application | Typed into eIRB |
+| `01-email-to-instructor.md` | Tells the instructor the application is waiting for their PI approval | Email |
+| `02-email-to-irb.md` | Route question for the IRB. Not needed since the instructor chose the route | Not sent |
+| `03-nhsr-application.md` | Answers for the NHSR application. Not needed since the instructor chose the route | Not submitted |
 | `04-initial-application.md` | Answers for the Initial application, page by page | Typed into eIRB |
 | `05-consent-form.md` | Consent form following Penn's 2026 Social Behavioral template | Uploaded; signed by participants |
 | `06-recruitment-message.md` | The only text used to invite participants | Uploaded |

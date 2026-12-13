@@ -86,13 +86,60 @@ public struct SetRecord: Codable, Equatable, Sendable {
         public var videoFramesDropped: Int
         public var meanInferenceMs: Double
         public var thermalPeak: String
+        /// Battery level at the start and end of the set, for measuring drain over a long session.
+        /// Missing when the level couldn't be read, as on the simulator.
+        public var battery: Battery?
+        /// Each change of thermal state during the set, starting with the state at the first frame.
+        public var thermalTimeline: [ThermalChange]?
 
-        public init(framesCaptured: Int, framesWithPose: Int, videoFramesDropped: Int, meanInferenceMs: Double, thermalPeak: String) {
+        public init(
+            framesCaptured: Int,
+            framesWithPose: Int,
+            videoFramesDropped: Int,
+            meanInferenceMs: Double,
+            thermalPeak: String,
+            battery: Battery? = nil,
+            thermalTimeline: [ThermalChange]? = nil
+        ) {
             self.framesCaptured = framesCaptured
             self.framesWithPose = framesWithPose
             self.videoFramesDropped = videoFramesDropped
             self.meanInferenceMs = meanInferenceMs
             self.thermalPeak = thermalPeak
+            self.battery = battery
+            self.thermalTimeline = thermalTimeline
+        }
+    }
+
+    public struct BatteryReading: Codable, Equatable, Sendable {
+        /// From 0 to 1. iOS reports it in steps of 0.05 (5%).
+        public var level: Double
+        /// True when plugged in, which makes a drain measurement meaningless.
+        public var charging: Bool
+
+        public init(level: Double, charging: Bool) {
+            self.level = level
+            self.charging = charging
+        }
+    }
+
+    public struct Battery: Codable, Equatable, Sendable {
+        public var start: BatteryReading
+        public var end: BatteryReading
+
+        public init(start: BatteryReading, end: BatteryReading) {
+            self.start = start
+            self.end = end
+        }
+    }
+
+    public struct ThermalChange: Codable, Equatable, Sendable {
+        public var ptsMs: Int64
+        public var state: String
+
+        public init(ptsMs: Int64, state: String) {
+            self.ptsMs = ptsMs
+            self.state = state
         }
     }
 
