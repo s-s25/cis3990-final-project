@@ -31,28 +31,32 @@ $R ../data/incoming/T02-<date> --out ../data/replay/t02
 
 This gives the counting table's T02 column.
 
-## 4. Test the existing models on a second person (no retraining)
+## 4. Test both frozen candidates on a second person (no retraining)
 
-The simulator and every model were built from T01's motion alone. T02 is the first test on someone they never saw:
+The two model candidates in [`model-candidates.md`](model-candidates.md) were frozen before T02's sets existed. Test each once, as it is:
 
 ```
-.venv/bin/python sim_results.py ../data/sim-v2 ../data/sim-v2-placement ../data/replay/t02 ../data/sim-v2/models \
-    --coreml ../data/coreml-sim-v2 --out ../data/results/t02/sim-results
+.venv/bin/python sim_results.py ../data/sim-v3 ../data/sim-v3-placement ../data/replay/t02 ../data/sim-v3/models \
+    --coreml ../data/coreml-sim-v3 --out ../data/results/t02/candidate-a
+.venv/bin/python sim_results.py ../data/sim-v4 ../data/sim-v4-placement ../data/replay/t02 ../data/simreal-v4/models \
+    --coreml ../data/coreml-simreal-v4 --out ../data/results/t02/candidate-b
 ```
 
-`real_check` in the output is the T02 version of the report's real-rep table. Labels come from each set's instruction, as for T01.
+`real_check` in each output is the T02 version of the report's real-rep table, for the rules and that candidate's models. Labels come from each set's `intendedErrors`, as for T01, so fix any set saved with the wrong intent before replaying. The rules' columns are the first test of the December 12 rule fixes on someone new.
 
-## 5. Retrain with both people (only with hours to spare)
+Don't change a threshold or retrain because of what T02 shows. Report it.
+
+## 5. Retrain with both people (only after the report is final)
 
 1. Label the real side-view reps with `label_sets.py`, one labeler per person.
 2. Build a simulator on both people's labeled reps with `simulate.py generate ... --labels`.
 3. Train with `train.py --sim`, which holds out each real person in turn.
 
-This changes every model number in the report, so do it only if there's time to rewrite those sections.
+This changes every model number in the report and uses up T02 as a test, so it's for after the submission.
 
 ## 6. Update the report
 
-`docs/report/report.typ` mentions T02 not recording at line 128 (Data) and line 312 (Limitations). Also update:
+`docs/report/report.typ` says T02's recordings "were not ready in time" in Section 4.1 (Data), Section 6's opening ("Test first, then development"), and Limitations ("One person"). Also update:
 
 - the abstract;
 - the data table;

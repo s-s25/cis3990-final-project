@@ -27,11 +27,13 @@ The scripts are in [`analysis/demo/`](../analysis/demo). Their outputs go to `da
 |---|---|
 | `record_candidates.py` | Records the candidate clips from the booted Simulator. |
 | `sim_skeletons.py` | Animates six simulated people as skeletons only. |
-| `carpet_skeleton.py` | Line 10's visual: the front push-up set on the carpet as a skeleton, with the app's count against the hand count. |
+| `carpet_skeleton.py` | Line 10's first visual: the front push-up set on the carpet as a skeleton, with the count the phone made live against the hand count. |
 | `cut_voice.py` | Cuts a voice memo into the script's lines, keeping the last good take of each. It transcribes locally with whisper.cpp (`brew install whisper-cpp`, model `ggml-small.en.bin` in `~/.cache/whisper-cpp/`). |
 | `build_demo.py` | Holds the script (`LINES`) and the visuals for each line (`PLAN`), and assembles the video. Run it with `--voice <dir>` for recorded lines; without it, macOS `say` stands in. |
 
 Clips used: 4 (side squats, forward lean), 7 (side push-ups), and 11 (side sit-ups, feet lifting). T01 chose them.
+
+Lines 9 and 10 describe the first test on T01's December 12 sets, before the fixes in [`fixes-on-t01.md`](fixes-on-t01.md). The cards on screen match: line 9's card is titled "First test", and line 10 ends on a "Fixed after that test" card with the recounts (front push-ups 21 of 21, all 152 reps), noting that the fixes were tuned on those same sets. That card was added on the night of December 12 without re-recording the voice.
 
 Any line can be re-recorded on its own. Cut the new take into its own folder, copy that `lineNN.wav` over the old one, and rebuild.
 

@@ -3,7 +3,7 @@
 Reads the `rep_counts_placement` rows `sim_results.py` writes to results.json. Accuracy is one minus the summed
 absolute count error over the true reps, so extra reps count against it like missed ones.
 
-Usage: .venv/bin/python plot_placement.py ../data/results/sim-v2-results/results.json ../docs/report/figures/placement.svg
+Usage: .venv/bin/python plot_placement.py ../data/results/sim-v3-results/results.json ../docs/report/figures/placement.svg
                                           [--exercises squat pushup]
 """
 

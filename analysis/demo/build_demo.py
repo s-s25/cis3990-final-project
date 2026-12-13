@@ -54,7 +54,7 @@ PLAN = [
      ("phones", ["recap-valgus"], "Here the rules saw good form. The model saw knees caving in.")],
     [("full", "sim", 5.0), ("card", "placement")],
     [("card", "results")],
-    [("full", "carpet")],
+    [("full", "carpet", 7.0), ("card", "fixed")],
     [("card", "closing")],
 ]
 
@@ -109,7 +109,7 @@ def card(name):
         draw.text((W / 2, top + 250), "Stephen Schmidt · Andrew Chelimo", font=font(44), fill="white", anchor="mm")
         draw.text((W / 2, top + 310), "CIS 3990: Mobile and IoT Computing · Fall 2026 · University of Pennsylvania", font=font(34), fill=MUTED, anchor="mm")
     elif name == "results":
-        draw.text((160, 150), "On my real sets, December 12", font=font(70, bold=True), fill="white")
+        draw.text((160, 150), "First test on my real sets, December 12", font=font(70, bold=True), fill="white")
         draw.text((160, 245), "Reps the counter got right, checked by hand against the video", font=font(40), fill=MUTED)
         rows = [("Squats, front and side", "61 of 61", TEAL), ("Push-ups, side", "26 of 26", TEAL),
                 ("Push-ups, front (phone on the carpet)", "9 of 21", CORAL), ("Sit-ups, front and side", "39 of 44, 7 extra", (233, 196, 106))]
@@ -119,6 +119,20 @@ def card(name):
             draw.rectangle([160, y, 172, y + 105], fill=color)
             draw.text((210, y + 52), label, font=font(52), fill="white", anchor="lm")
             draw.text((1720, y + 52), value, font=font(56, bold=True), fill=color, anchor="rm")
+    elif name == "fixed":
+        draw.text((160, 150), "Fixed after that test", font=font(70, bold=True), fill="white")
+        draw.text((160, 245), "Same sets, counted again by the fixed app", font=font(40), fill=MUTED)
+        rows = [("Push-ups, front: follow the elbows, which stay in view", "21 of 21", TEAL),
+                ("Sit-ups: skip lying down and getting up", "44 of 44", TEAL),
+                ("Every rep on my December 12 sets", "152 of 152", TEAL)]
+        for i, (label, value, color) in enumerate(rows):
+            y = 380 + i * 135
+            draw.rounded_rectangle([160, y, 1760, y + 105], radius=22, fill=NAVY)
+            draw.rectangle([160, y, 172, y + 105], fill=color)
+            draw.text((210, y + 52), label, font=font(48), fill="white", anchor="lm")
+            draw.text((1720, y + 52), value, font=font(56, bold=True), fill=color, anchor="rm")
+        draw.text((160, 800), "4 extra reps, from getting into position. Tuned on these sets, so not yet tested on anyone new.",
+                  font=font(34), fill=MUTED)
     elif name == "placement":
         chart = Image.open(BUILD / "placement.png").convert("RGB")
         scale = min(1640 / chart.width, 740 / chart.height)

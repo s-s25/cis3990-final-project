@@ -22,7 +22,7 @@ The changes, all in [`RepSignal.swift`](../FormCoach/Packages/FormCoachCore/Sour
 
 1. **Front push-ups measure the elbows, not the wrists.**
    - The counter used the gap between the shoulders and the wrists. With the phone on the carpet, both wrists were visible in only 12 to 44% of frames, and where MediaPipe placed the hidden wrists they often moved the wrong way. Both elbows were visible in 87 to 90% of frames.
-   - The shoulder-to-elbow gap closes by 0.5 to 0.8 shoulder widths on every true rep, so the span stays at 0.8.
+   - The shoulder-to-elbow gap closes by 0.5 to 0.8 shoulder widths on every true rep.
    - The span is 0.6 shoulder widths (0.8 for the wrists). A shallow push-up closes the elbow gap by only about 0.3, and shallow reps should still count so the rules can flag them. At 0.8, simulated front push-ups counted 88.2%, missing partial-range reps. At 0.6 they count 98.1%, and T01's front sets count the same as at 0.8. At 0.5 one more real extra rep appears.
    - The 2 extra reps are T01 getting into position, before the first push-up. A gate on the 3D torso angle doesn't separate them: setup frames measure a median 33 to 35 degrees, while real reps run 22 to 30 with peaks to 34. A gate tuned on one floor-level setup would be fragile, so there is none.
 2. **Side sit-ups follow the torso's rise off the floor, not the hip angle.**
@@ -34,7 +34,17 @@ The changes, all in [`RepSignal.swift`](../FormCoach/Packages/FormCoachCore/Sour
    - During reps the knees sat 0.5 to 1.5 torso lengths above the hips. While sitting down they were below.
    - This removes the 4 extras from sitting down at the start, including a double count that went with them.
 
-Tests: `swift test`, 112 passing, 4 of them new.
+4. **Front views count from one side when the other is hidden** (later the same night).
+   - The front signal averaged the left and right sides and needed both visible. Simulated people filmed with the camera turned 45 degrees lost the far elbow, hip, or ankle in most frames, so whole sets went uncounted: front push-ups at 45 degrees fell from 83% with the wrists to 13% with the elbows, and front squats were at 32%.
+   - Now each side counts when its two joints are visible, and the visible sides are averaged. Turning the camera changes vertical distances very little, so one side measures the same thing.
+   - A one-sided frame is skipped when shoulder width is under 0.35 of the torso's length, which means the person is turned side-on. Without that check, November's two-minute front squat setup set (`86EF8EBE`, never scored, with walking and a second person) went from 9 counted reps to 15, all 6 new ones in stretches where the shoulders measured 0.16 to 0.39 of the torso. December 12 front reps measure 0.65 or more; simulated reps at 45 degrees have a median of 0.48.
+   - No real set's count changes. Simulated placement: front push-ups at 45 degrees 13% to 83%, front squats at 30 degrees 88% to 100% and at 45 degrees 32% to 98%.
+
+Tried and not kept:
+
+- **A smaller span for front squats.** Simulated front squats count 92.9%, and every missed rep is a deliberately shallow one (34 of 95 missed; no clean rep is missed). Lowering the span from 1.1 to 0.9 shoulder widths raises that to 95.1%, and 0.8 to 96.4%. But both add an extra rep to T01's real set `B99A4E02`, 2 s after the last squat, when T01 walked to the phone. T01's six real shallow front squats already count at 1.1, so simulated shallow reps (turned around at 42 to 60% of depth) are likely shallower than real ones. The span stays at 1.1.
+
+Tests: `swift test`, 114 passing, 6 of them new.
 
 ## Form rules
 
