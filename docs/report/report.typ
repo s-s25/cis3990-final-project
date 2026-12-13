@@ -23,7 +23,7 @@
   #text(size: 11pt)[Stephen Schmidt and Andrew Chelimo] \
   #text(size: 10pt, fill: luma(90))[CIS 3990: Mobile and IoT Computing, Fall 2026 · University of Pennsylvania] \
   #v(0.2em)
-  #text(size: 10pt)[Code: #link("https://github.com/s-s25/cis3990-final-project/tree/submission")[github.com/s-s25/cis3990-final-project]]
+  #text(size: 10pt)[Code: #link("https://github.com/s-s25/cis3990-final-project/tree/submission")[github.com/s-s25/cis3990-final-project] · Demo video: #link("https://drive.google.com/file/d/1WDhPeHzleWMpkk1u1-N6mePg39xZyztw/view")[Google Drive]]
 ]
 
 #v(0.5em)
@@ -370,7 +370,7 @@ The trained classifier is nearly free next to pose estimation: it runs once per 
 
 = Ethics and data handling
 
-All recording was of the two authors, T01 and T02, who consented by doing it; a November set in which someone else walked through the frame was dropped. Video was used only to check rep counts and form. It never entered the repository, the documents, or the Linux training machine; it stays on T01’s laptop and in a restricted team folder, and it will be deleted by December 31, 2026. The data and code use participant codes, never names. Pose landmarks are far less identifying than video but not anonymous (a gait or a body's proportions can identify someone), so the landmark files are kept out of the repository too. Running entirely on the phone was a design goal for the same reason: a user's workout video never leaves their device. Before recording anyone else, a project like this needs IRB review; our drafted documents are in the repository for that purpose.
+All recording was of the two authors, T01 and T02, who consented by doing it; a November set in which someone else walked through the frame was dropped. Video was used only to check rep counts and form. It never entered the repository, the documents, or the Linux training machine; it stays on T01’s laptop and in a restricted team folder, and it will be deleted by December 31, 2026. The one exception is the demo video, which shows only T01: it is shared by the link on the first page, and it will be deleted by the same date. The data and code use participant codes, never names. Pose landmarks are far less identifying than video but not anonymous (a gait or a body's proportions can identify someone), so the landmark files are kept out of the repository too. Running entirely on the phone was a design goal for the same reason: a user's workout video never leaves their device. Before recording anyone else, a project like this needs IRB review; our drafted documents are in the repository for that purpose.
 
 = Conclusion
 

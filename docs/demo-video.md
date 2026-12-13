@@ -1,15 +1,15 @@
 # Demo Video
 
-**Built December 12, 2026, then rebuilt with the T02 card and with the lines split between us.** 108 seconds, 1080p.
+**Built December 12, 2026, then rebuilt with the T02 card and T02's voice.** 131 seconds, 1080p.
 
 No new filming was needed. The video uses T01's December 12 sets, played back through the app's real coach screen in the iOS Simulator. Each clip shows:
 
 - the set's own video and skeleton;
 - the rep count and cues the phone produced live, at the moments it produced them.
 
-Every clip is captioned "Recorded set, played back through the app." T01 reads lines 1 to 6, 9, and 10; T02 reads lines 7, 8, 11, and 12 (4 of 12 lines, about 40% of the words). T01 recorded all of lines 1 to 10 and 12 first, so until T02's takes arrive, T01's takes of 7, 8, and 12 play, and line 11's card plays without a voice.
+Every clip is captioned "Recorded set, played back through the app." T01 reads lines 1 to 6, 9, and 10; T02 reads lines 7, 8, 11, and 12 (4 of 12 lines, about 40% of the words).
 
-The video shows a team member exercising. The file stays in the team's restricted Drive folder and `data/demo/`, never in git or `docs/`. It goes into the Gradescope zip and is deleted by December 31.
+The video shows a team member exercising. The file stays in the team's restricted Drive folder and `data/demo/`, never in git or `docs/`. The report links it on Google Drive, and it is deleted by December 31.
 
 ## How it's made
 
@@ -37,14 +37,13 @@ Lines 9 and 10 describe the first test on T01's December 12 sets, before the fix
 
 Line 11 reports the held-out test on T02's sets ([`t02-results.md`](t02-results.md)). Its card shows reps found (53 of 53), the 10 extra reps, and candidate B's heel-lift result (5 of 8 caught, 0 of 8 flat heels flagged), with the simulation-only model's 8 of 8 false alarms and the flare false alarms in the footnote.
 
-Takes live in one folder per speaker under `data/demo/voice/`: `t01/` holds T01's (the closing take moved from line 11 to line 12 when the T02 line was added), and `t02/` is for T02's. To add T02's takes and rebuild:
+Takes live in one folder per speaker under `data/demo/voice/`, `t01/` and `t02/`. T01 recorded every line but 11 first; because `t02` comes last after `--voice`, T02's take of a line replaces T01's:
 
 ```
-analysis/.venv/bin/python analysis/demo/cut_voice.py data/demo/voice/t02 <recording>.m4a
 analysis/.venv/bin/python analysis/demo/build_demo.py --voice data/demo/voice/t01 data/demo/voice/t02 --out data/demo/FormCoach-demo.mp4
 ```
 
-Check `data/demo/voice/t02/report.txt`: only lines 7, 8, 11, and 12 should be found, and the rest show as NOT FOUND. Because `t02` comes last after `--voice`, T02's take of a line replaces T01's.
+T02 read the four lines with only short pauses between them, so `cut_voice.py` took lines 7 and 8 as one take. They were cut by hand at the pauses instead, with the same fades `cut_voice.py` applies, and each line was transcribed on its own to check it. T02's takes were also about 6.5 dB louder than T01's, so each was turned down to the T01 takes' average loudness (−29.3 LUFS) before the build. The loudness pass in `build_demo.py` evens out the whole track, not one speaker against another.
 
 ## Script
 
