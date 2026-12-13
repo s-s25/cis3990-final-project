@@ -1,13 +1,13 @@
 # Demo Video
 
-**Built December 12, 2026; rebuilt that night with the T02 card.** 108 seconds, 1080p.
+**Built December 12, 2026; rebuilt that night with the T02 card. Lines split between us on December 13.** 108 seconds, 1080p.
 
 No new filming was needed. The video uses T01's December 12 sets, played back through the app's real coach screen in the iOS Simulator. Each clip shows:
 
 - the set's own video and skeleton;
 - the rep count and cues the phone produced live, at the moments it produced them.
 
-Every clip is captioned "Recorded set, played back through the app." T01 recorded the voiceover for lines 1 to 10 and 12. Line 11, on T02's held-out test, is for T02 to record; until then its card plays without a voice.
+Every clip is captioned "Recorded set, played back through the app." T01 reads lines 1 to 6, 9, and 10; T02 reads lines 7, 8, 11, and 12 (4 of 12 lines, about 40% of the words). T01 recorded all of lines 1 to 10 and 12 first, so until T02's takes arrive, T01's takes of 7, 8, and 12 play, and line 11's card plays without a voice.
 
 The video shows a team member exercising. The file stays in the team's restricted Drive folder and `data/demo/`, never in git or `docs/`. It goes into the Gradescope zip and is deleted by December 31.
 
@@ -44,7 +44,7 @@ analysis/.venv/bin/python analysis/demo/cut_voice.py data/demo/voice/t02 <record
 analysis/.venv/bin/python analysis/demo/build_demo.py --voice data/demo/voice/t01 data/demo/voice/t02 --out data/demo/FormCoach-demo.mp4
 ```
 
-Check `data/demo/voice/t02/report.txt`: lines T02 didn't read show as NOT FOUND, which is expected. Any line either of us re-records replaces the other's take for that line.
+Check `data/demo/voice/t02/report.txt`: only lines 7, 8, 11, and 12 should be found, and the rest show as NOT FOUND. Because `t02` comes last after `--voice`, T02's take of a line replaces T01's.
 
 ## Script
 
@@ -54,8 +54,8 @@ Check `data/demo/voice/t02/report.txt`: lines T02 didn't read show as NOT FOUND,
 4. When a rep goes wrong, it tells you about a tenth of a second after the rep ends. Here I lean too far forward, and it tells me to keep my chest up.
 5. Some mistakes only show from the side, like sagging hips or feet that come up in a sit-up. So the phone can go beside you, too.
 6. After each set, you get a summary: your reps, what went wrong, and one tip for next time.
-7. Every rep is judged two ways: by hand-written rules, and by a small neural network running in Core ML. The network is forty-three kilobytes and takes about two milliseconds per rep on the phone.
-8. We could only record ourselves, so we built a simulator. It turns our recorded reps into new people with known mistakes, and every model is tested on simulated people it never trained on.
+7. *(T02)* Every rep is judged two ways: by hand-written rules, and by a small neural network running in Core ML. The network is forty-three kilobytes and takes about two milliseconds per rep on the phone.
+8. *(T02)* We could only record ourselves, so we built a simulator. It turns our recorded reps into new people with known mistakes, and every model is tested on simulated people it never trained on.
 9. Then we checked it on my real sets. It counted every squat and every side-view push-up correctly.
 10. It also showed us where it breaks. With the phone on the carpet, the carpet hid my hands, and push-up counting from the front fell apart. Where the phone sits matters as much as the model.
 11. *(T02)* Then we tested the finished app once on my sets, which nothing had been tuned on. It found all fifty-three of my reps, but it counted ten extra, mostly while I sat down and got up for sit-ups. And the model that also trained on real reps could tell my lifted heels from flat ones, so that's the one the app now ships.
