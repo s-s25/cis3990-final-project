@@ -9,8 +9,8 @@
 | Models | `data/sim-v3/models/` | `data/simreal-v4/models/` |
 | Core ML | `data/coreml-sim-v3/` | `data/coreml-simreal-v4/` |
 | Rebuild | [`rebuild_sim_v3.sh`](../analysis/pipelines/rebuild_sim_v3.sh) | [`build_candidate_b.sh`](../analysis/pipelines/build_candidate_b.sh) |
-| In the app | Yes: the squat and push-up CNNs since December 12 | No |
-| Tested on real reps so far | T01's December 12 reps, which it never saw (report, Table 7) | Nothing: it trained on all of T01's reps |
+| In the app | Until the T02 test, December 12 | Since the T02 test, December 12: the squat and push-up CNNs |
+| Tested on real reps | T01's December 12 reps, which it never saw (report, Table 7), and T02's sets | T02's sets only: it trained on all of T01's reps |
 
 SHA-256 of the PyTorch files, first 16 hex digits:
 
@@ -21,6 +21,10 @@ SHA-256 of the PyTorch files, first 16 hex digits:
 | `situp.pt` | `dbc0bab3f1016610` | `167cd98b8f880174` |
 
 Check them with `shasum -a 256 data/sim-v3/models/*.pt data/simreal-v4/models/*.pt`.
+
+## Result on T02
+
+Tested once each, December 12 night, on T02's 8 sets ([`t02-results.md`](t02-results.md)). Hashes checked unchanged before the test. **B won**: its CNN told T02's lifted heels from flat ones (5 of 8 caught, 0 of 8 false alarms, against A's 7 of 8 and 8 of 8), and raised 10 flags on T02's clean squats and push-ups against A's 23. Both CNNs flagged all 8 of T02's correct front push-ups for elbow flare. The app now ships B.
 
 ## Why two
 

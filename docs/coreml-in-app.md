@@ -25,11 +25,11 @@ On the Mac, `formcoach-replay --model` runs the same feature code and Core ML on
 
 | Exercise | Files in `FormCoach/FormCoach/Classifier/Models/` | Trained on | Size |
 |---|---|---|---|
-| Squat | `FormCoach_squat_cnn_int8.mlpackage`, `FormCoach_squat_cnn.json` | 16 simulated people (T01-S01 to S16, simulator v3), 1,111 reps | 43 KB |
-| Push-up | `FormCoach_pushup_cnn_int8.mlpackage`, `FormCoach_pushup_cnn.json` | 16 simulated people (T01-S01 to S16, simulator v3), 1,140 reps | 43 KB |
+| Squat | `FormCoach_squat_cnn_int8.mlpackage`, `FormCoach_squat_cnn.json` | Candidate B: simulator v4 (16 people from T01's November and December 12 reps) plus T01's real labeled reps, 1,672 reps | 43 KB |
+| Push-up | `FormCoach_pushup_cnn_int8.mlpackage`, `FormCoach_pushup_cnn.json` | Candidate B, 1,702 reps | 43 KB |
 | Sit-up | none | | |
 
-Since December 12, 2026, these are simulator v3's models, copied from `data/coreml-sim-v3`. Simulator v3 is version 2's people, replayed through the fixed counter and rules (see [fixes-on-t01.md](fixes-on-t01.md)). They have only seen simulated people built from T01's November reps. On T01's December 12 reps, the CNN catches knee valgus and elbow flare better than the rules, but it also raises false heel-lift, hip-pike, and front-depth alarms on clean reps. That's why Rules stays the default. The December 7 models they replace came from `data/coreml`. Sit-ups have no model, so they always use the rules.
+Since the T02 test on December 12, 2026, these are candidate B's models, copied from `data/coreml-simreal-v4` ([`model-candidates.md`](model-candidates.md), [`t02-results.md`](t02-results.md)). On T02, a person neither candidate saw, B's CNN told lifted heels from flat ones and raised fewer than half of candidate A's false alarms on clean reps. It still flags elbow flare on every one of T02's correct front push-ups. That's why Rules stays the default. Before that, the app shipped candidate A (`data/coreml-sim-v3`), and before December 12 the December 7 models from `data/coreml`. Sit-ups have no model, so they always use the rules.
 
 Xcode compiles each `.mlpackage` into the app as a `.mlmodelc`. The app loads it by file name with `MLModel`, not through the class Xcode generates, so a new model is just new files.
 

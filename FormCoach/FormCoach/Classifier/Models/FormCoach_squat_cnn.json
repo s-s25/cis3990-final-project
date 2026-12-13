@@ -110,24 +110,9 @@
  ],
  "threshold": 0.5,
  "trainedOn": [
-  "T01-S01",
-  "T01-S02",
-  "T01-S03",
-  "T01-S04",
-  "T01-S05",
-  "T01-S06",
-  "T01-S07",
-  "T01-S08",
-  "T01-S09",
-  "T01-S10",
-  "T01-S11",
-  "T01-S12",
-  "T01-S13",
-  "T01-S14",
-  "T01-S15",
-  "T01-S16"
+  "T01"
  ],
- "reps": 1111,
- "recipe": "real",
- "simulatedPeople": 0
+ "reps": 1672,
+ "recipe": "sim+real",
+ "simulatedPeople": 16
 }

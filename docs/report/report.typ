@@ -28,7 +28,7 @@
 
 #v(0.5em)
 #block(inset: (x: 2em))[
-  *Abstract.* FormCoach is an iPhone app that counts squats, push-ups, and sit-ups and flags form mistakes as they happen, entirely on the phone. It runs MediaPipe's pose model on the camera feed, finds each rep with a small state machine, and judges the rep two ways: with hand-written joint-angle rules, and with a 43 KB convolutional network running in Core ML. We asked how much a trained classifier gains over rules, and at what cost on the phone. The pipeline runs at about 22 pose results per second with MediaPipe's largest model on an iPhone 16 Pro Max and gives feedback about 72 ms after a rep ends; the classifier adds about 2 ms per rep. Because only we could be recorded, we built a simulator that turns our own recorded reps into new people with known form errors, filmed by a virtual phone, and we fitted its noise to real recordings. On unseen simulated people the trained models reach a macro-F1 of 0.92 to 1.00 against 0.00 to 0.71 for the rules, mostly because the rules decline to judge errors their camera view can't show. We then tested on 152 real reps recorded a month after the simulator was fitted. That first test found real failures: the counter found only 9 of 21 front-view push-ups, because the carpet hid the hands, and the knee-valgus rule missed all 8 deliberate reps. We fixed both on those same sets (21 of 21 and 8 of 8), so those are development numbers, not a test. The simulation-trained models, which never saw these reps, did not beat the rules overall: the CNN caught every knee-valgus and elbow-flare rep, but missed every shallow side-view squat the rules caught and raised false heel-lift alarms on 7 of 8 clean squats.
+  *Abstract.* FormCoach is an iPhone app that counts squats, push-ups, and sit-ups and flags form mistakes as they happen, entirely on the phone. It runs MediaPipe's pose model on the camera feed, finds each rep with a small state machine, and judges the rep two ways: with hand-written joint-angle rules, and with a 43 KB convolutional network running in Core ML. We asked how much a trained classifier gains over rules, and at what cost on the phone. The pipeline runs at about 22 pose results per second with MediaPipe's largest model on an iPhone 16 Pro Max and gives feedback about 72 ms after a rep ends; the classifier adds about 2 ms per rep. Because only we could be recorded, we built a simulator that turns our own recorded reps into new people with known form errors, filmed by a virtual phone, and we fitted its noise to real recordings. On unseen simulated people the trained models reach a macro-F1 of 0.92 to 1.00 against 0.00 to 0.71 for the rules, mostly because the rules decline to judge errors their camera view can't show. We then tested on 152 real reps recorded a month after the simulator was fitted. That first test found real failures: the counter found only 9 of 21 front-view push-ups, because the carpet hid the hands, and the knee-valgus rule missed all 8 deliberate reps. We fixed both on those same sets (21 of 21 and 8 of 8), so those are development numbers, not a test. The simulation-trained models, which never saw these reps, did not beat the rules overall: the CNN caught every knee-valgus and elbow-flare rep, but missed every shallow side-view squat the rules caught and raised false heel-lift alarms on 7 of 8 clean squats. Last, we tested everything once on the second author's 53 reps, recorded after every fix on a different phone. The counter found all 53 but counted 10 extra, mostly while sitting down for sit-ups or getting up after them. A CNN trained also on T01's real reps told lifted heels from flat ones (5 of 8 caught, no false alarms) where the simulation-only CNN flagged nearly every squat, and it now ships in the app; both CNNs flagged elbow flare on every correct front-view push-up.
 ]
 
 = Introduction
@@ -43,7 +43,7 @@ Our contributions:
 
 - *A working iPhone app* (Section 3) that counts reps and gives spoken and visual feedback for three exercises and ten form errors, with both the rules and a Core ML classifier judging every rep. It records everything a set produces, so any set can be replayed through the app's own code on a Mac.
 - *A simulator* (Section 5) that builds new people from our recorded reps, puts in form errors with exact labels, films them with a virtual phone at chosen angles, and adds MediaPipe-like errors fitted to real recordings. We also measure how close it gets to real data.
-- *An evaluation* (Section 6) of rep counting, rules versus models, front versus side views, camera placement, quantization, and on-device cost, with every model tested on simulated people it didn't train on and on real reps recorded a month after the simulator was built.
+- *An evaluation* (Section 6) of rep counting, rules versus models, front versus side views, camera placement, quantization, and on-device cost, with every model tested on simulated people it didn't train on, on real reps recorded a month after the simulator was built, and on a second person held out until every fix was made.
 
 = Related work
 
@@ -125,7 +125,7 @@ The analysis side (Python; 3,900 lines) includes a browser-based labelling tool 
 
 Our proposal planned 8 to 10 participants. That plan met two obstacles. The first was recruiting: when we asked friends to be filmed doing push-ups for a class project, the most common answer was some version of "and where exactly does that video go?" — a fair question to put to an app whose main selling point is that nothing leaves the phone, and one that turned out to be easier to answer in a README than over dinner. The second was ours: recording people outside the team needed approval from Penn's IRB. The instructor suggested an expedited application, and we drafted the documents (consent form, recruitment message, session script), but we chose not to apply. Between the required human-subjects training, the application, and then recording and labelling video for ten people, it would have taken most of the time left for building the system.
 
-So the only people we could record were the two of us, coded T01 and T02, and only T01's recordings are in this report: T02's were not ready in time. Every real result in this report comes from one person. That is the project's biggest limitation, and it shaped the rest of the design: we built the simulator in Section 5 to stretch one person's motion into many, and we tested both the simulator and the models on real sets recorded a month after the simulator was fitted. Video never enters the repository or the Linux training machine; it stays on T01's laptop and in a restricted team folder and is deleted by December 31, 2026. No name appears in the data, only the codes.
+So the only people we could record were the two of us, coded T01 and T02. Most of the data is T01's. T02's sets arrived on the evening of December 12, after every fix in Section 6 had been made and both model candidates had been frozen, so they became the held-out test. Two people, one of them recorded far more than the other, is the project's biggest limitation, and it shaped the rest of the design: we built the simulator in Section 5 to stretch one person's motion into many, and we tested both the simulator and the models on real sets recorded a month after the simulator was fitted. Video never enters the repository or the Linux training machine; it stays on T01's laptop and in a restricted team folder and is deleted by December 31, 2026. No name appears in the data, only the codes.
 
 == Recording protocol
 
@@ -133,17 +133,25 @@ On November 10, T01 recorded 11 sets from a single phone: squats from the front 
 
 On December 12, T01 recorded 23 sets alone with one phone, the iPhone 16 Pro Max with its front camera and the Heavy model on the GPU, saving video; front and side views were separate sets (@data). For each exercise came a natural set first (move as you normally would), then a correct set (best form), each from both views, then one deliberate set of about 5 reps per error, from the view the taxonomy rates best for it. The push-up partial-range set was skipped. Three recording slips were corrected before any analysis: two natural squat sets saved as correct, a hip-sag set that also had elbow flare ticked, and a push-up set saved as a squat set, which we dropped.
 
-The plan was for each of us to label the other's reps blind to the intended errors, and for both to label the natural sets so we could measure agreement. With one person recorded, that did not happen. Instead, every set's rep count was checked by hand against its movement trace and the video frames, and form labels come from each set's instruction: a correct set has no errors, and a deliberate set has its intended error. That is weaker than labelling. A deliberate rep may not show its error clearly, a correct rep may show one anyway, and natural sets get no form labels at all.
+T02 recorded 8 sets that evening on a newer phone, an iPhone 17 Pro Max, with MediaPipe's Full model and push-ups and sit-ups in portrait rather than landscape: correct squats from both views and lifted heels from the side, correct push-ups from the front, and sit-ups from the side with neck pull, partial range, and feet lifting. The correct sit-up set ended before any sit-ups, with the phone too close, and is left out. Natural sets, side-view push-ups, front-view sit-ups, and the other deliberate errors weren't recorded. Two sets had notes typed into the participant code; we reset it to T02 after checking the notes against the saved exercise and view.
+
+The plan was for each of us to label the other's reps blind to the intended errors, and for both to label the natural sets so we could measure agreement. With T02's sets arriving last, that did not happen. Instead, every set's rep count was checked by hand against its movement trace and the video frames, and form labels come from each set's instruction: a correct set has no errors, and a deliberate set has its intended error. That is weaker than labelling. A deliberate rep may not show its error clearly, a correct rep may show one anyway, and natural sets get no form labels at all.
 
 #figure(
   table(columns: 6, align: (left, center, center, center, center, center),
     table.header[Exercise][Sets (front / side)][Reps][Natural][Correct][Deliberate],
+    table.cell(colspan: 6, align: left)[_T01_],
     [Squat], [4 / 5], [61], [16], [16], [29],
     [Push-up], [3 / 4], [47], [16], [16], [15],
     [Sit-up], [2 / 5], [44], [14], [16], [14],
     [Total], [9 / 14], [152], [46], [48], [58],
+    table.cell(colspan: 6, align: left)[_T02_],
+    [Squat], [1 / 2], [24], [–], [16], [8],
+    [Push-up], [1 / 0], [8], [–], [8], [–],
+    [Sit-up], [0 / 3], [21], [–], [–], [21],
+    [Total], [2 / 5], [53], [–], [24], [29],
   ),
-  caption: [T01's December 12 recordings. Reps are hand counts. Deliberate errors: knee valgus (front), insufficient depth (front and side), forward lean, heel lift; elbow flare (front), hip sag, hip pike; feet lifting, partial range, pulling on the neck.],
+  caption: [T01's and T02's December 12 recordings. Reps are hand counts. T01's deliberate errors: knee valgus (front), insufficient depth (front and side), forward lean, heel lift; elbow flare (front), hip sag, hip pike; feet lifting, partial range, pulling on the neck. T02's: heel lift; pulling on the neck, partial range, feet lifting. T02's aborted sit-up set is left out.],
 ) <data>
 
 = Simulation
@@ -200,28 +208,30 @@ The comparison found a real bug. In version 1, people were turned to face the ca
 
 = Evaluation
 
-Unless noted, the phone is an iPhone 16 Pro Max running iOS 27, using the front camera at 720p, with the Heavy pose model on the GPU. Simulated results use version 3 of the simulator: version 2's 16 people built from T01's November reps (544 sets, 3,296 reps), replayed through the final app code, with each person tested by models trained on the other 15. Version 3 changes no simulated motion or noise, so Section 5's fidelity checks apply to it unchanged. We leave simulated sit-ups out of the comparisons: all of their motion comes from one real half-rep, mirrored. *Every simulated number is a best case*: simulated errors are cleaner than real ones, and all of that motion comes from one person.
+Unless noted, the phone is an iPhone 16 Pro Max running iOS 27, using the front camera at 720p, with the Heavy pose model on the GPU; T02's sets used an iPhone 17 Pro Max with the Full model. Simulated results use version 3 of the simulator: version 2's 16 people built from T01's November reps (544 sets, 3,296 reps), replayed through the final app code, with each person tested by models trained on the other 15. Version 3 changes no simulated motion or noise, so Section 5's fidelity checks apply to it unchanged. We leave simulated sit-ups out of the comparisons: all of their motion comes from one real half-rep, mirrored. *Every simulated number is a best case*: simulated errors are cleaner than real ones, and all of that motion comes from one person.
 
-*Test first, then development.* T01's December 12 sets were first a test of the app as it stood that day; the "first test" numbers below report it. We then used the same sets to fix the counter and three rule thresholds. Every number measured after a fix is a development result: it shows the fix works on the data it was made for, not that it generalizes. The simulation-trained models never saw these reps, so for them December 12 remains a test. T02's sets were to be the held-out test of the fixes; they were not ready in time.
+*Test first, then development.* T01's December 12 sets were first a test of the app as it stood that day; the "first test" numbers below report it. We then used the same sets to fix the counter and three rule thresholds. Every number measured after a fix is a development result: it shows the fix works on the data it was made for, not that it generalizes. The simulation-trained models never saw these reps, so for them December 12 remains a test. T02's sets are the held-out test: they arrived after every fix had been made and both model candidates (Section 6.2) had been frozen, and we ran each once and changed nothing on them before writing this.
 
 == Rep counting
 
 #figure(
-  table(columns: 6, align: (left, center, center, center, center, center),
-    table.header[Exercise][View][Real, Nov. 10][Real, Dec. 12: first test][Real, Dec. 12: after fixes][Simulated],
-    [Squat], [front], [12 / 12], [30 / 30], [30 / 30], [92.9%],
-    [Squat], [side], [24 / 24], [31 / 31], [31 / 31], [100%],
-    [Push-up], [front], [–], [9 / 21], [21 / 21, +2], [98.1%],
-    [Push-up], [side], [5 / 5], [26 / 26], [26 / 26], [99.8%],
-    [Sit-up], [front], [–], [15 / 15, +4], [15 / 15], [–],
-    [Sit-up], [side], [–], [24 / 29, +3], [29 / 29, +2], [–],
+  table(columns: 7, align: (left, center, center, center, center, center, center),
+    table.header[Exercise][View][T01, Nov. 10][T01, Dec. 12: first test][T01, Dec. 12: after fixes][T02: held out][Simulated],
+    [Squat], [front], [12 / 12], [30 / 30], [30 / 30], [8 / 8, +1], [92.9%],
+    [Squat], [side], [24 / 24], [31 / 31], [31 / 31], [16 / 16], [100%],
+    [Push-up], [front], [–], [9 / 21], [21 / 21, +2], [8 / 8], [98.1%],
+    [Push-up], [side], [5 / 5], [26 / 26], [26 / 26], [–], [99.8%],
+    [Sit-up], [front], [–], [15 / 15, +4], [15 / 15], [–], [–],
+    [Sit-up], [side], [–], [24 / 29, +3], [29 / 29, +2], [21 / 21, +9], [–],
   ),
-  caption: [Rep counting. Real counts are reps counted correctly over reps done, checked by hand against each set's movement trace and frames; "+4" means 4 extra reps were counted that weren't there. "After fixes" is a development result: the fixes were made on these sets. Simulated is the share of true reps counted, with extras counted against it, using the final counter. The November push-up count is after the plank-angle fix (7 counted live before it); no November count changed with the December fixes.],
+  caption: [Rep counting. Real counts are reps counted correctly over reps done, checked by hand against each set's movement trace and frames; "+4" means 4 extra reps were counted that weren't there. "After fixes" is a development result: the fixes were made on these sets. T02's sets were counted once, with the final counter, after every fix. Simulated is the share of true reps counted, with extras counted against it, using the final counter. The November push-up count is after the plank-angle fix (7 counted live before it); no November count changed with the December fixes.],
 ) <counting>
 
 The proposal's target was 95%. On real squats and side-view push-ups the counter was exact on both days, 87 of 87 reps on December 12 with nothing extra. The first test found two failures the simulator had not predicted. Front-view push-ups found only 9 of 21 reps: with the phone on a carpet, the pile hid the hands, MediaPipe's confidence in the right wrist reached the counter's 0.5 cutoff in only 12 to 45% of frames, and the counter needed both wrists. Sit-ups lost 5 of 29 side-view reps and counted 7 extra across both views, nearly all of them lying down at the start or getting up at the end.
 
 The fixes followed from the causes. Front-view push-ups now follow the elbows, which were visible in 87 to 90% of frames, and count all 21 reps, with 2 extra while T01 got into position. Side-view sit-ups now follow the torso's rise off the floor, which needs only the shoulder and hip: the reps lost when the knee left the frame come back, and getting up no longer completes a rep. Front-view sit-ups count only while a knee is raised. All 44 sit-ups now count, with 2 extra while settling in. On simulated sets, side-view squats were counted perfectly and front-view squats were the weakest, at 93%, and every rep they missed was a deliberately shallow one. A smaller span would count those, but it added an extra rep to a real set when T01 walked to the phone, so we kept it.
+
+*T02, held out.* With a different body, phone, pose model, and orientation, the counter found all 53 of T02's reps, three of them the last sit-up of a set counted together with getting up. It also counted 10 extra, so by the simulation's measure it scored 97% on squats and push-ups but 57% on sit-ups. All 9 sit-up extras came before the first sit-up or after the last, as T02 sat down and settled in, propped on the hands, or got up and walked to the phone; the other was T02 walking up to the phone after the front squats. T01's fixes stopped lying down and getting up from counting for T01, but T02 sat down and got up differently, so extra reps outside the exercise remain the counter's main failure on real sets. The fix is to count only once the person has settled into the exercise's starting position; we haven't made it, so that T02's sets could stay a test.
 
 Camera placement was the largest effect we measured in simulation (@placement). The first counter averaged both sides of the body and needed both visible; turned 45°, the far hip and ankle fall below the visibility cutoff, and front-view squats collapsed to 32%. Counting from whichever side is visible, and skipping one-sided frames where the shoulders look side-on, keeps front-view squats at 90 to 100% at every angle we tried, and front-view push-ups at 97 to 98% up to 30°. At 45° front-view push-ups count 83%, now by counting some reps twice rather than missing them. Side-view squats stay perfect up to 30°, and side-view push-ups lose counts gradually, to 87% at 45°. Because visibility between the two views is blended rather than measured, the 45° numbers are the least certain, and no real set was recorded with a turned camera.
 
@@ -275,8 +285,41 @@ The natural sets have no labels, but one number stands out: the forward-lean rul
     [Partial range], [front], [–], [–], [–], [c.t. #sym.dagger], [0/8], [0/8],
     [Partial range], [side], [–], [–], [–], [1/8], [0/8], [0/8],
   ),
-  caption: [Simulation-trained models (simulator v3) and the final rules on T01's *real* December 12 reps, labelled by each set's instruction. "Clean" reps come from the correct set in the same view. #sym.dagger: the rule's limit was set on these reps, so the cell is a development result; with the original limits these read 0/8 and 0/8 (valgus), 0/5 and 0/8 (flare), and 8/8 clean reps flagged (front partial range). c.t.: the rule said can't tell on every rep; for hip pike it judged 1 of 8 clean reps.],
+  caption: [Simulation-trained models (simulator v3, candidate A) and the final rules on T01's *real* December 12 reps, labelled by each set's instruction. "Clean" reps come from the correct set in the same view. #sym.dagger: the rule's limit was set on these reps, so the cell is a development result; with the original limits these read 0/8 and 0/8 (valgus), 0/5 and 0/8 (flare), and 8/8 clean reps flagged (front partial range). c.t.: the rule said can't tell on every rep; for hip pike it judged 1 of 8 clean reps.],
 ) <real-check>
+
+*Real reps, T02 (held out).* Before T02's sets arrived we froze two sets of models. Candidate A is the simulation-trained models above. Candidate B trains on version 4 of the simulator, built the same way from all 78 of T01's usable side-view reps from both days (38 of them showing real errors), with noise refitted to all of T01's sets, together with T01's 123 real labelled reps. B saw every T01 rep, so T02 is its only test. @t02-check runs both, once, on T02's 32 squats and push-ups. T02 recorded only one deliberate squat or push-up error, heel lift, so most of the table counts false alarms on correct reps.
+
+- *Real reps helped the CNN on someone new.* B's CNN caught 5 of T02's 8 lifted-heel reps and flagged none of the 8 flat-heeled ones; A's flagged 7 and 8, so it couldn't tell them apart, as on T01. Across T02's correct squats and push-ups, B's CNN raised 10 false flags against A's 23, the same number as the rules. The app now ships B's squat and push-up CNNs; int8 again changed none of their decisions (0 of 936).
+- *Not every model improved.* B's MLP raised 25 false flags against A's 13, flagging heel lift on every front-view squat and forward lean on 7 of 8 side-view squats.
+- *Two false alarms remain on correct reps.* Both CNNs flagged elbow flare on all 8 of T02's correct front-view push-ups, and the rule on 2. At the bottom of those reps T02's hands are set wide and, in portrait, the elbows reach the edges of the frame; whether that is flare would take a labeller to say. The forward-lean rule flagged all 8 of T02's correct side-view squats, as it had 7 of 8 of T01's natural ones.
+- *The knee-valgus limit we lowered on T01 held.* It flagged none of T02's 8 correct front-view squats, and neither depth rule flagged a correct squat.
+
+Sit-ups have no correct reps on T02, since the correct set was the aborted one, and the app has no sit-up model, so we report only the rules' catches on the deliberate sets: feet lifting 4 of 5, partial range 3 of 8, and pulling on the neck 1 of 8.
+
+#figure(
+  table(columns: 7, align: (left, left, center, center, center, center, center),
+    table.header(
+      table.cell(rowspan: 2)[Reps], table.cell(rowspan: 2)[View], table.cell(rowspan: 2)[Rules],
+      table.cell(colspan: 2)[Candidate A], table.cell(colspan: 2)[Candidate B],
+      [MLP], [CNN], [MLP], [CNN],
+    ),
+    [Heel lift, lifted], [side], [off], [8/8], [7/8], [8/8], [5/8],
+    table.cell(colspan: 7, align: left)[_Correct reps flagged for:_],
+    [Heel lift], [side], [off], [7/8], [8/8], [6/8], [0/8],
+    [Heel lift], [front], [off], [2/8], [0/8], [8/8], [0/8],
+    [Forward lean], [side], [8/8], [0/8], [0/8], [7/8], [2/8],
+    [Knee valgus], [front], [0/8], [0/8], [0/8], [0/8], [0/8],
+    [Knee valgus], [side], [c.t.], [0/8], [7/8], [0/8], [0/8],
+    [Insufficient depth], [both], [0/16], [0/16], [0/16], [0/16], [0/16],
+    [Elbow flare], [front], [2/8], [0/8], [8/8], [3/8], [8/8],
+    [Hip pike], [front], [c.t.], [4/8], [0/8], [1/8], [0/8],
+    [Hip sag], [front], [c.t.], [0/8], [0/8], [0/8], [0/8],
+    [Partial range], [front], [c.t.], [0/8], [0/8], [0/8], [0/8],
+    [All false flags], [], [10], [13], [23], [25], [10],
+  ),
+  caption: [Both model candidates and the final rules on T02's *real* squats and push-ups, tested once. Labels come from each set's instruction; "correct" reps come from T02's correct sets. Only reps matched to a hand-counted rep are scored. c.t.: the rule said can't tell on every rep. Forward lean from the front, which nothing flagged, is left out.],
+) <t02-check>
 
 == Front versus side
 
@@ -288,17 +331,19 @@ T01 recorded squat depth from both views, which gives one direct real comparison
   table(columns: 4, align: (left, center, center, left),
     table.header[Measure][Value][Target][Measured on],
     [Pose results per second, Heavy, GPU], [15–27 (median 22)], [20+], [23 sets, Dec. 12],
-    [Pose results per second, Full, GPU], [30], [20+], [1 set, Nov. 10],
+    [Pose results per second, Full, GPU], [30], [20+], [1 set, Nov. 10; T02's 8 sets],
+    [Pose inference, Full, T02's phone], [12.1–12.8 ms], [], [T02's 8 sets, Dec. 12],
     [Pose inference, Heavy / Full], [26.6 / 15.7 ms], [], [Dec. 12 / Nov. 10],
     [Rep end to feedback decision], [72 ms median, 78 ms 95th pct.], [< 500 ms], [142 reps, Dec. 12],
+    [Rep end to feedback, T02's phone], [53–56 ms (set medians)], [< 500 ms], [T02's 8 sets, Dec. 12],
     [CNN per rep, features + Core ML], [2.0 ms median (phone), 0.38 ms (Mac)], [], [96 reps, Dec. 12],
     [CNN size, int8 / fp32], [43 / 145 KB], [], [],
-    [Quantization: decisions changed vs. PyTorch], [0 of 932], [< 2 points], [simulated reps],
+    [Quantization: decisions changed vs. PyTorch], [0 of 932 (A), 0 of 936 (B)], [< 2 points], [simulated reps],
     [Battery, unplugged, 30-minute session], [40% to 35%], [report it], [Dec. 12],
     [Peak memory], [403 MB (median 359)], [], [23 sets, Dec. 12],
     [Thermal state], [nominal throughout], [], [23 sets, Dec. 12],
   ),
-  caption: [On-device cost on an iPhone 16 Pro Max (iOS 27). The camera delivers 30 frames per second; frames that arrive while the pose model is busy are dropped. Two of 142 feedback decisions took over 150 ms, the slowest 2.1 s, on a rep falsely counted while sitting down. iOS reports battery in 5% steps, so the battery figure is coarse; the planned 20-minute battery test was not run.],
+  caption: [On-device cost on an iPhone 16 Pro Max (iOS 27), and on T02's iPhone 17 Pro Max (iOS 27) where named. The camera delivers 30 frames per second; frames that arrive while the pose model is busy are dropped. Two of 142 feedback decisions took over 150 ms, the slowest 2.1 s, on a rep falsely counted while sitting down. iOS reports battery in 5% steps, so the battery figure is coarse; the planned 20-minute battery test was not run.],
 ) <cost>
 
 The trained classifier is nearly free next to pose estimation: it runs once per rep, not per frame, and takes about 2 ms on the phone (0.38 ms on a Mac), almost all of it computing features, against about 27 ms of pose inference on every frame. Int8 quantization shrank it 3.3×, from 145 KB to 43 KB, without changing a single one of 932 decisions on simulated squat and push-up reps (one per rep and error). The pose model is where the budget goes. On Penn Action @zhang2013actemes clips, Heavy put 87% of squat landmarks within 10% of the annotated joint against 85% for Full and 81% for Lite, and took nearly twice as long as Full; on the phone Full kept up with the camera at 30 results per second and Heavy managed about 22. We didn't measure Lite on the phone. Over a 30-minute recording session the phone never left the nominal thermal state, and memory peaked at 403 MB.
@@ -309,30 +354,30 @@ The trained classifier is nearly free next to pose estimation: it runs once per 
 
 *What it isn't.* It can't produce motion we never did, so a model trained on it learns our habits. It reproduces the pose estimator's noise but not all of its biases, and the large simulated gains did not appear on real reps. It also can't guess what it never saw: the two views November didn't record, front-view push-ups and sit-ups, were its worst matches a month later. That's why the result that matters is the test on real reps recorded after the simulator was fitted, and why we report simulated numbers only as best cases.
 
-*Rules have an advantage we undervalued.* A rule that says "I can't see that from here" is honest in a way a classifier's probability isn't; scoring abstentions as misses makes the rules look worse than they are to a user, who simply hears nothing. On real reps the model didn't win only where the rules abstained. The CNN caught knee valgus and elbow flare that the original rules judged and missed, but it also confidently flagged heel lift on nearly every clean squat, and a user would rather hear nothing than "keep your heels down" after every good rep. The rules could be fixed by moving two numbers, but only because we had real reps to move them on. A model trained on the user's own reps might keep the catches and lose the false alarms; ours learned from simulated people whose feet looked nothing like real ones.
+*Rules have an advantage we undervalued.* A rule that says "I can't see that from here" is honest in a way a classifier's probability isn't; scoring abstentions as misses makes the rules look worse than they are to a user, who simply hears nothing. On real reps the model didn't win only where the rules abstained. The CNN caught knee valgus and elbow flare that the original rules judged and missed, but it also confidently flagged heel lift on nearly every clean squat, and a user would rather hear nothing than "keep your heels down" after every good rep. The rules could be fixed by moving two numbers, but only because we had real reps to move them on. A model trained on real reps might keep the catches and lose the false alarms; candidate A learned from simulated people whose feet looked nothing like real ones. T02's test points that way: candidate B, trained also on T01's real reps, kept the heel-lift catches on someone new and lost the false alarms.
 
-*A first test can only be used once.* The December 12 sets were the first real test, and they found three counting failures and three rule limits that were wrong. Each was fixable in an evening, because the replay tool runs the app's own code on every saved set, and each fix was checked against every set we had and against simulation. But once the counter and rules were fixed on those sets, the sets could no longer test them. That's why the "after fixes" numbers are labelled as development results, and why the next real test has to be someone new.
+*A first test can only be used once.* The December 12 sets were the first real test, and they found three counting failures and three rule limits that were wrong. Each was fixable in an evening, because the replay tool runs the app's own code on every saved set, and each fix was checked against every set we had and against simulation. But once the counter and rules were fixed on those sets, the sets could no longer test them. That's why the "after fixes" numbers are labelled as development results, and why T02's sets were held back. They confirmed that the counter finds reps on a new body, phone, and pose model, and showed which fixes were fixes for T01 only: T02 sat down and got up for sit-ups in ways T01 hadn't, and all of T02's correct front-view push-ups set off a flare flag.
 
 = Limitations
 
-- *One person.* Every real result comes from T01, one student; T02's recordings were not ready in time. Results for anyone else are untested.
-- *Fixes tuned on the test.* The counter and rule fixes in Section 6 were made on the same December 12 sets that measure them, so those numbers show the fixes work on the data they were made for. Nobody new has tested them.
+- *Mostly one person.* Most real results come from T01, one student. T02's held-out test is 7 sets and 53 reps, with no natural sets, side-view push-ups, front-view sit-ups, or correct sit-ups, and one deliberate squat or push-up error. Results for anyone else are untested.
+- *Fixes tuned on the test.* The counter and rule fixes in Section 6 were made on the same December 12 sets that measure them, so those numbers show the fixes work on the data they were made for. T02's sets test them once, on 53 reps.
 - *Labels from instructions, not labellers.* Form labels come from what each set asked for, not from someone watching each rep, and with 5 to 8 reps per error the real comparison is a small one.
 - *Acted errors.* Most error reps are deliberate, and deliberate errors are cleaner and more exaggerated than natural ones. The natural sets have no form labels.
-- *One phone for cost.* Speed, battery, and memory come from one iPhone 16 Pro Max, a recent high-end model. The proposal's "mid-range phone" wasn't tested, and the battery figure is coarse.
+- *Two high-end phones for cost.* Speed, battery, and memory come mostly from one iPhone 16 Pro Max, with T02's iPhone 17 Pro Max for the Full model. The proposal's "mid-range phone" wasn't tested, and the battery figure is coarse.
 - *No Android app.* The proposal hoped for one; we built the full pipeline on iOS only.
 - *The simulator doesn't pass for real.* Out of sample, a classifier told real December 12 reps from simulated ones almost perfectly in every view (AUC 0.97 to 1.00), and the views November never recorded were the furthest off.
 
 = Ethics and data handling
 
-All recording was of T01, one of the authors, who consented by doing it; a November set in which someone else walked through the frame was dropped. Video was used only to check rep counts and form. It never entered the repository, the documents, or the Linux training machine; it stays on T01's laptop and in a restricted team folder, and it will be deleted by December 31, 2026. The data and code use participant codes, never names. Pose landmarks are far less identifying than video but not anonymous (a gait or a body's proportions can identify someone), so the landmark files are kept out of the repository too. Running entirely on the phone was a design goal for the same reason: a user's workout video never leaves their device. Before recording anyone else, a project like this needs IRB review; our drafted documents are in the repository for that purpose.
+All recording was of the two authors, T01 and T02, who consented by doing it; a November set in which someone else walked through the frame was dropped. Video was used only to check rep counts and form. It never entered the repository, the documents, or the Linux training machine; it stays on T01's laptop and in a restricted team folder, and it will be deleted by December 31, 2026. The data and code use participant codes, never names. Pose landmarks are far less identifying than video but not anonymous (a gait or a body's proportions can identify someone), so the landmark files are kept out of the repository too. Running entirely on the phone was a design goal for the same reason: a user's workout video never leaves their device. Before recording anyone else, a project like this needs IRB review; our drafted documents are in the repository for that purpose.
 
 = Conclusion
 
-FormCoach counts reps and gives spoken form feedback on a phone in real time, well within the latency target, and runs a trained classifier next to the rules for about 2 ms per rep. On simulated people the trained model is far better than the rules, mostly because it judges errors the rules won't from a given view. On real reps the picture is mixed. The first test found the counter failing on front-view push-ups when the carpet hid the hands, and rule limits that missed T01's real knee valgus and elbow flare; following the elbows and moving three limits fixed them on those sets, which leaves them untested on anyone else. The simulation-trained models caught the errors the original rules missed but over-flagged others the simulator modelled poorly. Where the phone sits turned out to matter as much as which model judges the rep. The most useful thing we built may be the tooling around the app: a recording format that captures everything, a replay tool that runs the app's exact code on any saved set, and a simulator we could measure against reality. With more people, the next steps are to test the fixed counter and rules on someone new, train on real reps from many bodies, tune rule thresholds per view on real data, and test on mid-range phones.
+FormCoach counts reps and gives spoken form feedback on a phone in real time, well within the latency target, and runs a trained classifier next to the rules for about 2 ms per rep. On simulated people the trained model is far better than the rules, mostly because it judges errors the rules won't from a given view. On real reps the picture is mixed. The first test found the counter failing on front-view push-ups when the carpet hid the hands, and rule limits that missed T01's real knee valgus and elbow flare; following the elbows and moving three limits fixed them on those sets. On T02, held out until then, the counter found all 53 reps but counted 10 extra while T02 sat down and got up, and a CNN trained also on T01's real reps beat the simulation-only one, enough that the app now ships it. The simulation-trained models caught the errors the original rules missed but over-flagged others the simulator modelled poorly. Where the phone sits turned out to matter as much as which model judges the rep. The most useful thing we built may be the tooling around the app: a recording format that captures everything, a replay tool that runs the app's exact code on any saved set, and a simulator we could measure against reality. The next steps are to count only once the person is in position, train on real reps from many bodies, tune rule thresholds per view on real data, and test on mid-range phones.
 
 #heading(numbering: none)[Code and reproduction]
 
-The code is in the course repository on branch `feature/final-submission`. `README.md` covers building the app and the analysis environment; `docs/` holds the dated results each number here comes from: `m1-rep-segmentation-results.md`, `dataset-check.md`, `simulation-results.md`, `december-12-results.md`, `fixes-on-t01.md`, `coreml-in-app.md`, and `recording-day.md`. `analysis/real_counts.py` scores the counter against the hand counts, `analysis/sim_results.py` produces the simulated results and the real-rep check, and `analysis/pipelines/rebuild_sim_v3.sh` reruns every simulated number in Section 6 from the saved sets.
+The code is in the course repository on branch `feature/final-submission`. `README.md` covers building the app and the analysis environment; `docs/` holds the dated results each number here comes from: `m1-rep-segmentation-results.md`, `dataset-check.md`, `simulation-results.md`, `december-12-results.md`, `fixes-on-t01.md`, `model-candidates.md`, `t02-results.md`, `coreml-in-app.md`, and `recording-day.md`. `analysis/real_counts.py` scores the counter against the hand counts, `analysis/sim_results.py` produces the simulated results and the real-rep check, `analysis/t02_check.py` produces the T02 table, and `analysis/pipelines/rebuild_sim_v3.sh` reruns every simulated number in Section 6 from the saved sets, and `analysis/pipelines/build_candidate_b.sh` builds candidate B.
 
 #bibliography("references.bib", style: "ieee")

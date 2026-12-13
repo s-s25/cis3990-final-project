@@ -146,6 +146,24 @@ def real_labels(reps: list[Rep]) -> list[Rep]:
 INTENDED: dict[str, list[str]] = {}
 
 
+def matched_reps(reps: list[Rep], records: dict[str, dict], truth_csv: Path) -> list[Rep]:
+    """Only reps whose deepest point is within 0.5 s of a hand-counted true rep, so extra reps (getting into
+    position, walking to the phone) aren't scored as clean reps. Sets without a hand count are dropped."""
+    with open(truth_csv) as f:
+        truth = {row["setId"]: [float(t) for t in row["repTimes"].split(";") if t] for row in csv.DictReader(f)}
+    kept = []
+    for rep in reps:
+        times = next((v for k, v in truth.items() if rep.set_id.startswith(k)), None)
+        if times is None:
+            continue
+        first = records[rep.set_id]["frames"][0]["ptsMs"] if records[rep.set_id]["frames"] else 0
+        bottom = (records[rep.set_id]["reps"][rep.rep_index]["bottomPtsMs"] - first) / 1000
+        if any(abs(bottom - t) <= 0.5 for t in times):
+            kept.append(rep)
+    print(f"real reps matched to a hand count: {len(kept)} of {len(reps)}")
+    return kept
+
+
 def coreml_section(coreml: Path, reps: list[Rep], models: dict) -> dict:
     """Accuracy and cost of the exported Core ML models on unseen people, against PyTorch."""
     import coremltools as ct
@@ -194,6 +212,8 @@ def main() -> None:
     parser.add_argument("real", type=Path)
     parser.add_argument("models", type=Path)
     parser.add_argument("--coreml", type=Path)
+    parser.add_argument("--real-truth", type=Path,
+                        help="hand counts (rep_truth CSV): keep only real reps within 0.5 s of a true rep")
     parser.add_argument("--out", type=Path, default=Path("../data/results/sim-results"))
     arguments = parser.parse_args()
     runtime.configure()
@@ -228,6 +248,8 @@ def main() -> None:
     for set_id, record in real_records.items():
         INTENDED[set_id] = record.get("intendedErrors", [])
     real = real_labels(load_examples(arguments.real))
+    if arguments.real_truth:
+        real = matched_reps(real, real_records, arguments.real_truth)
     real_rows = rows_for(real, models)
     # Reps the simulator built its people from: the models saw simulated versions of them in training, so they
     # are reported apart and don't count as a test.
