@@ -1,40 +1,50 @@
-# Demo Video Plan
+# Demo Video
 
-**Filming:** Sunday, December 13, around noon, with the final build. **Length:** 2 to 3 minutes. **Due with the report:** 8 PM, Gradescope.
+**Built December 12, 2026.** 96 seconds, 1080p.
 
-The video shows the two of us exercising, so it's handled like the rest of the video: the file stays in the team's restricted folder, never in git or `docs/`. Upload it wherever the submission asks (an unlisted link or a direct upload), and delete our copies by December 31.
+No new filming was needed. The video uses T01's December 12 sets, played back through the app's real coach screen in the iOS Simulator. Each clip shows:
 
-## Setup
+- the set's own video and skeleton;
+- the rep count and cues the phone produced live, at the moments it produced them.
 
-- **Phone A** (Stephen's iPhone 16 Pro Max) runs the final build with the redesigned screens. In settings: Research mode off, Cues between sets on, Feedback from Rules unless a scene says otherwise. With Research mode off nothing is saved. Turn on iOS screen recording with the microphone, so the spoken cues are recorded (Control Center → long-press Screen Recording → Microphone on).
-- **One person can film it.** Phone A's screen recording carries the video on its own: the app shows the camera image with the skeleton on top, the rep count, and each cue. After tapping Start there's a 5-second countdown to get into place.
-- **Phone B is optional.** If Andrew is there, his iPhone films from behind and to the side of phone A, so the person and phone A's screen are both in shot (landscape, 1080p at 30 fps). Clap at the start of each take to line up the two recordings.
-- A quiet room, phones charged, Do Not Disturb on.
-- Edit in iMovie: phone A's screen recording full screen, with phone B's footage as a picture-in-picture if there is any. Record the voice-over afterward on a phone or laptop, reading from the script below.
+Every clip is captioned "Recorded set, played back through the app." T01 recorded the voiceover.
 
-## Shots
+The video shows a team member exercising. The file stays in the team's restricted Drive folder and `data/demo/`, never in git or `docs/`. It goes into the Gradescope zip and is deleted by December 31.
 
-| # | Time | What's on screen | Voice-over (draft) |
-|---|---|---|---|
-| 1 | 0:00–0:15 | Title card: "FormCoach: on-device form feedback", our names, CIS 3990 | "Most people who work out alone never find out their form is off. FormCoach is an iPhone app that watches your squats, push-ups, and sit-ups and tells you, right after each rep, what to fix." |
-| 2 | 0:15–0:30 | Phone A propped up; on the coach screen, pick Squat and Front view, then tap the placement line ("Portrait · 2.5–3 m · Hip height") to open the drawn setup guide | "You prop the phone up, pick an exercise and where the phone is, and it shows you where to stand. Nothing leaves the phone: no account, no network." |
-| 3 | 0:30–0:55 | Tap Start, step back during the countdown, then 5 good squats facing phone A; the count goes up on screen | "MediaPipe finds 33 body points in every frame, about 24 times a second, and a small state machine counts each rep." |
-| 4 | 0:55–1:20 | 3 squats with knees caving in; the cue "Push your knees out" is spoken and shown | "When a rep goes wrong, it says so, about 70 milliseconds after you stand up. Here my knees cave in." |
-| 5 | 1:20–1:40 | Side view: shallow squats, cue "Go a little lower"; then a push-up set with hips sagging, cue "Lift your hips" | "Some mistakes only show from the side, like depth and sagging hips, so you can also put the phone beside you." |
-| 6 | 1:40–1:55 | End-of-set summary: reps, time, reps with good form, the most common issue with a tip, and every rep's verdict | "After each set you get a summary: reps, what went wrong, and one tip." |
-| 7 | 1:55–2:15 | Settings: "Feedback from" switched to Model; one set; its summary lists what the rules and the model each found on every rep; "Show metrics" turned on briefly | "Every rep is judged two ways: by hand-written rules, and by a 43-kilobyte neural network running in Core ML, which takes under a millisecond. The research overlay shows frame rate and latency." |
-| 8 | 2:15–2:40 | Screen captures, no people: the simulator's skeleton playback or a chart of results, the labelling tool on a skeleton-only view | "Only the two of us could be recorded, so we built a simulator that turns our own reps into new people with known mistakes, and tested every model on the person it didn't train on." |
-| 9 | 2:40–2:55 | Closing card with the headline result and the repository | "The full results are in our report." (Lead with the one-line result from the report.) |
+## How it's made
 
-## Before filming
+The DEBUG-only replay screen lives in [`ReplayScreen.swift`](../FormCoach/FormCoach/UI/ReplayScreen.swift). Launch a Debug build in the Simulator with:
 
-- [ ] Final build installed on phone A and launched once. Research mode off. Settings → Feedback from offers Model, so both models loaded.
-- [ ] Do each scene once without recording to check the cue fires. Deliberate errors need to be clear: knees visibly in, hips visibly low.
-- [ ] Check the audio: the spoken cue must be audible in phone A's screen recording.
-- [ ] Shot 8 uses only skeletons, charts, and code. No video of people from the recording day appears, even blurred.
+```
+-sampleScreen replay -replaySet <path>/<setId>.json [-replayFrom 3 -replayTo 12 -replaySource model]
+```
 
-## After filming
+`-sampleScreen recap` with the same `-replaySet` shows that set's end-of-set summary.
 
-- [ ] Edit, add the voice-over, export at 1080p.
-- [ ] Watch it once end to end with the sound on.
-- [ ] Put the file in the team folder and submit it with the report.
+The scripts are in [`analysis/demo/`](../analysis/demo). Their outputs go to `data/demo/`.
+
+| Script | What it does |
+|---|---|
+| `record_candidates.py` | Records the candidate clips from the booted Simulator. |
+| `sim_skeletons.py` | Animates six simulated people as skeletons only. |
+| `carpet_skeleton.py` | Line 10's visual: the front push-up set on the carpet as a skeleton, with the app's count against the hand count. |
+| `cut_voice.py` | Cuts a voice memo into the script's lines, keeping the last good take of each. It transcribes locally with whisper.cpp (`brew install whisper-cpp`, model `ggml-small.en.bin` in `~/.cache/whisper-cpp/`). |
+| `build_demo.py` | Holds the script (`LINES`) and the visuals for each line (`PLAN`), and assembles the video. Run it with `--voice <dir>` for recorded lines; without it, macOS `say` stands in. |
+
+Clips used: 4 (side squats, forward lean), 7 (side push-ups), and 11 (side sit-ups, feet lifting). T01 chose them.
+
+Any line can be re-recorded on its own. Cut the new take into its own folder, copy that `lineNN.wav` over the old one, and rebuild.
+
+## Script
+
+1. Most people who work out alone never find out their form is off. FormCoach is an iPhone app that watches your squats, push-ups, and sit-ups, counts every rep, and tells you what to fix.
+2. You prop the phone up, pick the exercise and where the phone sits, and it shows you where to stand. Everything runs on the phone. There's no account, no network, and no video leaves it.
+3. About twenty times a second, MediaPipe finds thirty-three points on your body, and a small state machine turns their movement into reps.
+4. When a rep goes wrong, it tells you about a tenth of a second after the rep ends. Here I lean too far forward, and it tells me to keep my chest up.
+5. Some mistakes only show from the side, like sagging hips or feet that come up in a sit-up. So the phone can go beside you, too.
+6. After each set, you get a summary: your reps, what went wrong, and one tip for next time.
+7. Every rep is judged two ways: by hand-written rules, and by a small neural network running in Core ML. The network is forty-three kilobytes and takes about two milliseconds per rep on the phone.
+8. We could only record ourselves, so we built a simulator. It turns our recorded reps into new people with known mistakes, and every model is tested on simulated people it never trained on.
+9. Then we checked it on my real sets. It counted every squat and every side-view push-up correctly.
+10. It also showed us where it breaks. With the phone on the carpet, the carpet hid my hands, and push-up counting from the front fell apart. Where the phone sits matters as much as the model.
+11. The full results are in our report. Thanks for watching.
