@@ -42,7 +42,8 @@ LINES = [
     "The full results are in our report. Thanks for watching.",
 ]
 
-# Visuals per line. The last visual of a line stretches to fill the line; the others keep their seconds.
+# Visuals per line. The last visual of a line stretches to fill the line, for at least its seconds if it has them
+# (2 s otherwise); the others keep their seconds.
 PLAN = [
     [("card", "title", 3.5), ("wide", 7, "Counts every rep and tells you what to fix")],
     [("phones", ["coach", "guide"], "Pick the exercise and the view. It shows where to put the phone.")],
@@ -54,7 +55,7 @@ PLAN = [
      ("phones", ["recap-valgus"], "Here the rules saw good form. The model saw knees caving in.")],
     [("full", "sim", 5.0), ("card", "placement")],
     [("card", "results")],
-    [("full", "carpet", 7.0), ("card", "fixed")],
+    [("full", "carpet", 11.0), ("card", "fixed", 4.5)],
     [("card", "closing")],
 ]
 
@@ -221,7 +222,8 @@ def main():
             aiff = BUILD / f"vo{number:02d}.aiff"
             subprocess.run(["say", "-v", "Samantha", "-r", "175", "-o", str(aiff), text], check=True)
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(aiff), "-ar", "48000", "-ac", "1", str(wav)], check=True)
-        total = max(lead + duration(wav) + tail, sum(v[-1] for v in visuals[:-1] if isinstance(v[-1], float)) + 2.0)
+        last_min = visuals[-1][-1] if isinstance(visuals[-1][-1], float) else 2.0
+        total = max(lead + duration(wav) + tail, sum(v[-1] for v in visuals[:-1] if isinstance(v[-1], float)) + last_min)
         fixed = [v[-1] if isinstance(v[-1], float) else None for v in visuals]
         fixed[-1] = None
         last = total - sum(f for f in fixed if f)

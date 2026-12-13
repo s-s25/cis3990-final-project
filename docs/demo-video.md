@@ -1,6 +1,6 @@
 # Demo Video
 
-**Built December 12, 2026.** 96 seconds, 1080p.
+**Built December 12, 2026.** 101 seconds, 1080p.
 
 No new filming was needed. The video uses T01's December 12 sets, played back through the app's real coach screen in the iOS Simulator. Each clip shows:
 
