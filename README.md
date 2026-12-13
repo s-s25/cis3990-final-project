@@ -16,7 +16,7 @@
 
 Needs a Mac with Xcode 26 or later; the app targets iOS 26.
 
-1. Open `FormCoach/FormCoach.xcodeproj`. The MediaPipe pose models are in `FormCoach/FormCoach/Pose/Models/`. A copy of the code without them, such as the submitted snapshot, gets them with `sh FormCoach/tools/fetch_pose_models.sh`.
+1. Open `FormCoach/FormCoach.xcodeproj`. The MediaPipe pose models are in `FormCoach/FormCoach/Pose/Models/`.
 2. Signing: the defaults are in `FormCoach/Signing.xcconfig`. To sign with your own team, create `FormCoach/Signing.local.xcconfig` (it's git-ignored) with your own values:
    ```
    DEVELOPMENT_TEAM = YOURTEAMID

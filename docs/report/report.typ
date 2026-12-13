@@ -378,7 +378,7 @@ FormCoach counts reps and gives spoken form feedback on a phone in real time, we
 
 #heading(numbering: none)[Code and reproduction]
 
-The code is in our repository, #link("https://github.com/s-s25/cis3990-final-project/tree/submission")[github.com/s-s25/cis3990-final-project], with its full history. The tag `submission` marks the commit we submitted, and the repository is public until December 31, 2026. `FormCoach-code.zip`, submitted with this report, is a snapshot of the same commit. It leaves out MediaPipe's three pose models, which `sh FormCoach/tools/fetch_pose_models.sh` downloads and checks. `README.md` covers building the app and the analysis environment. Each number here comes from a dated document in `docs/`, made by a script in `analysis/`:
+The code is in our public repository, #link("https://github.com/s-s25/cis3990-final-project/tree/submission")[github.com/s-s25/cis3990-final-project], with its full history. The tag `submission` marks the commit we submitted. `README.md` covers building the app and the analysis environment. Each number here comes from a dated document in `docs/`, made by a script in `analysis/`:
 
 - *Counting:* `m1-rep-segmentation-results.md`, `first-real-test.md`, and `fixes-on-t01.md`, scored by `real_counts.py`.
 - *Simulation:* `simulation-results.md`. `pipelines/rebuild_sim_v3.sh` reruns every simulated number in Section 6 from the saved sets.
