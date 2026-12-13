@@ -5,6 +5,7 @@
 #   sh FormCoach/tools/fetch_pose_models.sh
 
 set -eu
+mkdir -p "$(dirname "$0")/../FormCoach/Pose/Models"
 cd "$(dirname "$0")/../FormCoach/Pose/Models"
 base=https://storage.googleapis.com/mediapipe-models/pose_landmarker
 
