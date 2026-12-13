@@ -18,13 +18,20 @@ struct SetSetup {
     var saveVideo = false
     /// Off by default: cues change how people move, which would skew participant data.
     var coachDuringSet = false
+
+    /// A coach-mode set: coached, with no video. It isn't saved, so it needs no participant code.
+    static let coach = SetSetup(intent: .natural, coachDuringSet: true)
 }
 
 /// What the screen shows for a moment after a rep.
 struct RepFeedback: Equatable {
     var cue: FormError?
+    /// Which result the cue came from.
+    var source: FeedbackSource
 
     var text: String { cue?.spokenCue ?? "No errors seen" }
+    /// The coach view's wording, which says what went right rather than what wasn't seen.
+    var coachText: String { cue?.spokenCue ?? "Good rep" }
 }
 
 @Observable
@@ -39,7 +46,17 @@ final class LiveViewModel {
     var setup = SetSetup()
     /// Cues while not recording, for practice and demos.
     var feedbackEnabled = true
+    /// Which result drives the on-screen feedback and the spoken cue. Both always run, and both are saved.
+    var feedbackSource = FeedbackSource.rules
+    /// Whether each exercise's trained model loaded.
+    private(set) var classifierStatus: [Exercise: ClassifierStatus] = [:]
     var repFeedback: RepFeedback?
+    /// The end-of-set summary, shown after a coached set.
+    var recap: SetRecap?
+    /// Set when the joints the exercise needs have been out of view for about a second.
+    private(set) var framingHint: FramingMonitor.Problem?
+    /// When the current set started recording, for the elapsed time on screen.
+    private(set) var recordingStartedAt: Date?
 
     var exercise = Exercise.squat { didSet { applySegmentation() } }
     var view = CameraView.front { didSet { applySegmentation() } }
@@ -60,8 +77,34 @@ final class LiveViewModel {
     @ObservationIgnored private let coach = SpeechCoach()
     @ObservationIgnored private var hasStarted = false
     @ObservationIgnored private var recordingDirectory: URL?
+    @ObservationIgnored private var framing = FramingMonitor()
+    /// The set being counted down to or recorded. Research sets use `setup` from the sheet and are saved. Coach sets
+    /// aren't, so reps with no participant code or instruction never mix into the study's data.
+    @ObservationIgnored private var activeSet: (setup: SetSetup, isSaved: Bool)?
 
     var isBusy: Bool { recordingState != .idle }
+
+    /// Whether reps get cues now. The countdown follows the set's choice too, so a participant hears nothing before
+    /// an uncoached set.
+    var isCoaching: Bool {
+        recordingState == .idle ? feedbackEnabled : activeSet?.setup.coachDuringSet ?? false
+    }
+
+    /// The source the feedback really comes from: the rules, when the model was chosen but this exercise has none.
+    var activeFeedbackSource: FeedbackSource {
+        guard feedbackSource == .model, case .ready = classifierStatus[exercise] else { return .rules }
+        return .model
+    }
+
+    /// Why the chosen model can't give feedback for this exercise, shown where the source is chosen.
+    var feedbackSourceNote: String? {
+        guard feedbackSource == .model else { return nil }
+        switch classifierStatus[exercise] ?? .loading {
+        case .ready: return nil
+        case .loading: return "The model is still loading, so the rules give feedback."
+        case .unavailable(let reason): return "\(reason), so the rules give feedback."
+        }
+    }
 
     private var segmentationSettings: SegmentationSettings {
         SegmentationSettings(exercise: exercise, view: view, variant: frontVariant)
@@ -78,12 +121,17 @@ final class LiveViewModel {
         }
         pipeline.onSnapshot = { [weak self] snapshot in
             DispatchQueue.main.async {
-                self?.snapshot = snapshot
+                self?.update(snapshot)
             }
         }
-        pipeline.onAssessment = { [weak self] assessment in
+        pipeline.onRepResult = { [weak self] result in
             DispatchQueue.main.async {
-                self?.present(assessment)
+                self?.present(result)
+            }
+        }
+        pipeline.onClassifierStatus = { [weak self] status in
+            DispatchQueue.main.async {
+                self?.classifierStatus = status
             }
         }
         pipeline.onError = { [weak self] message in
@@ -100,6 +148,7 @@ final class LiveViewModel {
         UIApplication.shared.isIdleTimerDisabled = true
         applySegmentation()
         loadModel()
+        pipeline.loadClassifiers()
         startCamera()
     }
 
@@ -113,14 +162,27 @@ final class LiveViewModel {
         countdownTask?.cancel()
         if case .countdown = recordingState {
             recordingState = .idle
+            activeSet = nil
         }
         if recordingState == .recording {
             stopSet()
         }
     }
 
+    /// Starts the countdown to a research set, set up in the sheet and saved.
     func beginSet() {
+        beginSet(setup, isSaved: true)
+    }
+
+    /// Starts the countdown to a coached set that isn't saved.
+    func beginCoachSet() {
+        beginSet(.coach, isSaved: false)
+    }
+
+    private func beginSet(_ setup: SetSetup, isSaved: Bool) {
         guard recordingState == .idle else { return }
+        activeSet = (setup, isSaved)
+        recap = nil
         countdownTask = Task { [weak self] in
             for remaining in stride(from: Self.countdownSeconds, to: 0, by: -1) {
                 self?.recordingState = .countdown(remaining)
@@ -134,6 +196,7 @@ final class LiveViewModel {
     func cancelCountdown() {
         countdownTask?.cancel()
         recordingState = .idle
+        activeSet = nil
     }
 
     func stopSet() {
@@ -141,10 +204,25 @@ final class LiveViewModel {
         recordingState = .saving
         let store = store
         let recordingDirectory = recordingDirectory
+        let isSaved = activeSet?.isSaved ?? true
+        // Only after a coached set: an uncoached participant shouldn't see what the rules found either.
+        let showsRecap = activeSet?.setup.coachDuringSet ?? false
         // Lets the save finish if the app is sent to the background, which is one way a set gets stopped.
         let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Save set")
         pipeline.stopRecording(batteryAtEnd: Self.batteryReading()) { [weak self, camera] result in
             camera.setRotationLocked(false)
+            let recap = showsRecap ? (try? result.get()).map { SetRecap(record: $0.record) } : nil
+            guard isSaved else {
+                DispatchQueue.main.async {
+                    UIApplication.shared.endBackgroundTask(backgroundTask)
+                    guard let self else { return }
+                    self.finishSet(recap: recap)
+                    if case .failure(let error) = result {
+                        self.errorMessage = error.localizedDescription
+                    }
+                }
+                return
+            }
             let message: Result<String, Error> = result.flatMap { outcome in
                 Result {
                     let directory = try store.prepareDirectory(setId: outcome.record.setId)
@@ -158,13 +236,20 @@ final class LiveViewModel {
             DispatchQueue.main.async {
                 UIApplication.shared.endBackgroundTask(backgroundTask)
                 guard let self else { return }
-                self.recordingState = .idle
+                self.finishSet(recap: recap)
                 switch message {
                 case .success(let text): self.statusMessage = text
                 case .failure(let error): self.errorMessage = "The set couldn't be saved: \(error.localizedDescription)"
                 }
             }
         }
+    }
+
+    private func finishSet(recap: SetRecap?) {
+        recordingState = .idle
+        activeSet = nil
+        recordingStartedAt = nil
+        self.recap = recap
     }
 
     /// The battery level now, or nil when iOS can't report it, as on the simulator.
@@ -177,17 +262,29 @@ final class LiveViewModel {
     }
 
     private func startRecording() {
-        let setId = UUID().uuidString
-        let directory: URL
-        do {
-            directory = try store.prepareDirectory(setId: setId)
-        } catch {
-            errorMessage = "Couldn't create the set folder: \(error.localizedDescription)"
+        guard let active = activeSet else {
             recordingState = .idle
             return
         }
+        let setup = active.setup
+        let setId = UUID().uuidString
+        let directory: URL
+        if active.isSaved {
+            do {
+                directory = try store.prepareDirectory(setId: setId)
+            } catch {
+                errorMessage = "Couldn't create the set folder: \(error.localizedDescription)"
+                recordingState = .idle
+                activeSet = nil
+                return
+            }
+            recordingDirectory = directory
+        } else {
+            // Never written to: the pipeline only uses the folder for video, and coach sets save none.
+            directory = FileManager.default.temporaryDirectory
+            recordingDirectory = nil
+        }
 
-        recordingDirectory = directory
         statusMessage = nil
         camera.setRotationLocked(true)
         pipeline.startRecording(RecordingRequest(
@@ -209,23 +306,30 @@ final class LiveViewModel {
             startedAt: Date(),
             saveVideo: setup.saveVideo,
             feedbackEnabled: setup.coachDuringSet,
+            feedbackSource: activeFeedbackSource,
             directory: directory,
             batteryAtStart: Self.batteryReading()
         ))
         coach.reset()
+        recordingStartedAt = Date()
         recordingState = .recording
     }
 
     /// Shows and speaks a rep's result, if coaching is on for the current mode.
-    private func present(_ assessment: RepAssessment) {
-        // The countdown follows the set's choice too, so a participant hears nothing before an uncoached set.
-        let isCoaching = recordingState == .idle ? feedbackEnabled : setup.coachDuringSet
-        // A rep where every error was "can't tell" says nothing worth showing.
-        let judgedAny = assessment.verdicts.values.contains { $0 != .cantTell }
-        guard isCoaching, judgedAny else { return }
+    private func present(_ result: RepResult) {
+        // Nothing while the end-of-set summary covers the screen, which is read in silence.
+        guard isCoaching, recap == nil else { return }
 
-        repFeedback = RepFeedback(cue: assessment.cue)
-        if let cue = assessment.cue {
+        let feedback: RepFeedback
+        if activeFeedbackSource == .model, let model = result.model {
+            feedback = RepFeedback(cue: model.cue, source: .model)
+        } else {
+            // A rep where every error was "can't tell" says nothing worth showing.
+            guard result.rules.verdicts.values.contains(where: { $0 != .cantTell }) else { return }
+            feedback = RepFeedback(cue: result.rules.cue, source: .rules)
+        }
+        repFeedback = feedback
+        if let cue = feedback.cue {
             coach.speak(cue)
         }
         feedbackClearTask?.cancel()
@@ -236,22 +340,39 @@ final class LiveViewModel {
         }
     }
 
-    /// The end-of-set message: rep count, then how often the rules flagged each error.
+    /// The end-of-set message: rep count, then how often the rules, and the model if one ran, flagged each error.
     nonisolated private static func summary(of record: SetRecord) -> String {
         let reps = record.reps.count
-        let saved = "Saved \(reps) rep\(reps == 1 ? "" : "s")."
-        guard !record.assessments.isEmpty else { return saved }
-        let flagged = FormError.errors(for: record.exercise).compactMap { error -> String? in
-            let count = record.assessments.count { $0.verdicts[error] == .present }
-            return count > 0 ? "\(error.displayName) ×\(count)" : nil
+        var lines = ["Saved \(reps) rep\(reps == 1 ? "" : "s")."]
+        func flagged(by who: String, _ isFlagged: (FormError) -> Int) -> String {
+            let counts = FormError.errors(for: record.exercise).compactMap { error -> String? in
+                let count = isFlagged(error)
+                return count > 0 ? "\(error.displayName) ×\(count)" : nil
+            }
+            return counts.isEmpty ? "\(who) flagged no errors." : "\(who) flagged: \(counts.joined(separator: ", "))."
         }
-        return flagged.isEmpty
-            ? "\(saved) Rules flagged no errors."
-            : "\(saved) Rules flagged: \(flagged.joined(separator: ", "))."
+        if !record.assessments.isEmpty {
+            lines.append(flagged(by: "Rules") { error in record.assessments.count { $0.verdicts[error] == .present } })
+        }
+        if let model = record.modelAssessments, !model.isEmpty {
+            lines.append(flagged(by: "Model") { error in model.count { $0.errorsFound.contains(error) } })
+        }
+        return lines.joined(separator: " ")
+    }
+
+    private func update(_ snapshot: LiveSnapshot) {
+        self.snapshot = snapshot
+        let hint = framing.update(snapshot.pose, exercise: exercise, view: view, at: ProcessInfo.processInfo.systemUptime)
+        // Assigned only on a change, so the views that read it don't rebuild on every frame.
+        if hint != framingHint {
+            framingHint = hint
+        }
     }
 
     private func applySegmentation() {
         pipeline.configure(segmentationSettings)
+        framing.reset()
+        framingHint = nil
     }
 
     private func loadModel() {
@@ -310,3 +431,22 @@ final class LiveViewModel {
         return "\(version) (\(build))"
     }
 }
+
+#if DEBUG
+extension LiveViewModel {
+    /// Puts the screen in a given state without a camera, for previews and the sample screens.
+    func showSample(
+        state: RecordingState,
+        snapshot: LiveSnapshot,
+        feedback: RepFeedback? = nil,
+        framingHint: FramingMonitor.Problem? = nil,
+        elapsedSeconds: TimeInterval? = nil
+    ) {
+        recordingState = state
+        self.snapshot = snapshot
+        repFeedback = feedback
+        self.framingHint = framingHint
+        recordingStartedAt = elapsedSeconds.map { Date().addingTimeInterval(-$0) }
+    }
+}
+#endif

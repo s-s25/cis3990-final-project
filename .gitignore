@@ -6,6 +6,8 @@
 # Data & Models
 
 data/
+# Core ML packages keep their weights in a folder named Data, which the rule above hides, since git ignores case on macOS.
+!**/*.mlpackage/Data/
 
 
 # Python
@@ -28,3 +30,13 @@ DerivedData/
 
 *.mp4
 *.mov
+
+
+# Personal signing (see FormCoach/Signing.xcconfig)
+
+Signing.local.xcconfig
+
+
+# Local editor and assistant settings
+
+.claude/

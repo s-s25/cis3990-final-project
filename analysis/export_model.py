@@ -111,6 +111,8 @@ def export(models_directory: Path, output: Path, kind: str) -> None:
             "exercise": exercise, "errors": errors, "model": kind, "featureVersion": FEATURE_VERSION,
             "framesPerRep": FRAMES_PER_REP, "features": names, "threshold": 0.5,
             "trainedOn": saved["people"], "reps": saved["reps"],
+            # Older saved models have neither: they were trained on one recipe, named by their people.
+            "recipe": saved.get("recipe"), "simulatedPeople": saved.get("simulatedPeople"),
         }, indent=1))
 
 

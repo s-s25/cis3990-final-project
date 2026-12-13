@@ -1,0 +1,15 @@
+// Signing for the FormCoach app target.
+//
+// To build onto your own iPhone, create Signing.local.xcconfig next to this file (git ignores it) with your
+// team ID and a bundle ID of your own, for example:
+//
+//   DEVELOPMENT_TEAM = ABCDE12345
+//   PRODUCT_BUNDLE_IDENTIFIER = edu.upenn.cis3990.FormCoach.yourname
+//
+// Your team ID is in Xcode under Settings > Accounts, or in the Signing & Capabilities tab after picking a team.
+// Don't change signing in the project file itself: that change would be committed.
+
+DEVELOPMENT_TEAM = 3VC8F74G23
+PRODUCT_BUNDLE_IDENTIFIER = edu.upenn.cis3990.FormCoach
+
+#include? "Signing.local.xcconfig"

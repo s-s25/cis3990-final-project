@@ -22,6 +22,8 @@ def summarize(record: dict) -> dict:
     return {
         "set": record["setId"][:8],
         "started": record["startedAt"][11:19],
+        "who": record["participantId"],
+        "phone": record["device"]["model"],
         "exercise": record["exercise"],
         "view": record["view"],
         "intent": record["intent"],
@@ -35,6 +37,7 @@ def summarize(record: dict) -> dict:
         "inferMs": round(runtime["meanInferenceMs"], 1),
         "latencyMs": round(statistics.median(latencies)) if latencies else "-",
         "thermal": runtime["thermalPeak"],
+        "memMB": round(runtime["memoryPeakMB"]) if runtime.get("memoryPeakMB") else "-",
         "video": "y" if record["hasVideo"] else "n",
     }
 

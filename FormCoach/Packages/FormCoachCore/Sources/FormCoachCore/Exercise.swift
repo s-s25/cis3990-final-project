@@ -112,6 +112,24 @@ public enum FormError: String, Codable, CaseIterable, Sendable, Identifiable {
         }
     }
 
+    /// A sentence or two on fixing the error, shown after a set where it was the most common. Longer than the
+    /// spoken cue, since it's read at rest rather than heard mid-rep.
+    public var tip: String {
+        switch self {
+        case .squatKneeValgus: "Push your knees out so they track over your toes, on the way down and up."
+        case .squatForwardLean: "Keep your chest up and your weight over the middle of your feet."
+        case .squatHeelsLift: "Keep your weight back over your mid-foot so your heels stay on the floor."
+        case .squatInsufficientDepth: "Sit lower, until your hips are about level with your knees."
+        case .pushupHipsSag: "Brace your stomach and squeeze your glutes so your body stays in a straight line."
+        case .pushupHipsPike: "Lower your hips until your shoulders, hips, and ankles line up."
+        case .pushupElbowFlare: "Keep your elbows about 45 degrees from your sides, not straight out."
+        case .pushupPartialROM: "Lower until your elbows reach about 90 degrees, then straighten your arms at the top."
+        case .situpNeckPull: "Rest your fingertips lightly by your head and lead with your chest, not your hands."
+        case .situpFeetLift: "Keep your heels on the floor. Slow down if your feet start to lift."
+        case .situpPartialROM: "Come up until you're nearly upright, then lower your shoulders all the way down."
+        }
+    }
+
     public static func errors(for exercise: Exercise) -> [FormError] {
         allCases.filter { $0.exercise == exercise }.sorted { $0.priority < $1.priority }
     }

@@ -50,7 +50,7 @@ struct SetSetupSheet: View {
                 Section {
                     Toggle("Coach during this set", isOn: $model.setup.coachDuringSet)
                 } footer: {
-                    Text("Leave off for participant data. Spoken cues change how people move. The rules still run and are saved either way.")
+                    Text("Leave off for participant data. Spoken cues change how people move. The rules and the trained model still run and are saved either way.")
                 }
             }
             .navigationTitle("New Set")

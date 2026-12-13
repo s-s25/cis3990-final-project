@@ -18,12 +18,12 @@ Of 11 recorded sets, 7 are used. The 4 left out are setup or false starts: one w
 
 | Exercise | View | Signal | Person | Actual reps | App reps | Accuracy | Notes |
 |---|---|---|---|---|---|---|---|
-| Squat | Front | Displacement | Stephen | 12 | 12 | 100% | 2 sets, one with deliberate knee valgus. About 15 s of setup before the reps added no false counts |
+| Squat | Front | Displacement | T01 | 12 | 12 | 100% | 2 sets, one with deliberate knee valgus. About 15 s of setup before the reps added no false counts |
 | Squat | Front | 3D angle | | | | | Not run |
-| Squat | Side | Knee angle | Stephen | 24 | 24 | 100% | 4 sets, including deliberate shallow and forward-lean reps |
+| Squat | Side | Knee angle | T01 | 24 | 24 | 100% | 4 sets, including deliberate shallow and forward-lean reps |
 | Push-up | Front | Displacement | | | | | Not run |
 | Push-up | Front | 3D angle | | | | | Not run |
-| Push-up | Side | Elbow angle | Stephen | 5 | 7 | 60% | Getting down into position and standing up each counted as a rep. Fixed on November 12, see below |
+| Push-up | Side | Elbow angle | T01 | 5 | 7 | 60% | Getting down into position and standing up each counted as a rep. Fixed on November 12, see below |
 | Sit-up | Front | Displacement | | | | | Not run |
 | Sit-up | Front | 3D angle | | | | | Not run |
 | Sit-up | Side | Hip angle | | | | | Not run |

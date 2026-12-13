@@ -4,10 +4,16 @@ Serves a local page that loops each rep's video with the recorded skeleton drawn
 their own copy and gets their own files, `<labels-directory>/<setId>.<labeler>.json`. The page never shows
 the other labeler's work, the rules' verdicts, or the set's intended errors, so labels stay independent.
 
-Usage: .venv/bin/python label_sets.py <sets-directory> --labeler <name> [--labels <directory>] [--port 8000]
+With `--pairs` (from `pair_sets.py`), sets filmed by two phones at once are labeled together: the list shows
+each pair's side set, the page plays its front set alongside in step, and the labels are saved to the side
+set. `pair_sets.py propagate` copies them to the front set afterwards.
+
+Usage: .venv/bin/python label_sets.py <sets-directory> --labeler <name> [--labels <directory>] [--pairs pairs.csv]
+                                      [--port 8000]
 """
 
 import argparse
+import csv
 import json
 import re
 import threading
@@ -40,23 +46,38 @@ def load_taxonomy() -> dict[str, list[dict]]:
     return errors
 
 
+def load_pairs(path: Path | None) -> dict[str, dict]:
+    """Side set ID to its front partner and the clock offset between them, from `pair_sets.py`."""
+    if path is None:
+        return {}
+    with open(path, newline="") as file:
+        return {row["side_set"]: {"setId": row["front_set"], "offsetMs": float(row["offset_ms"])}
+                for row in csv.DictReader(file)}
+
+
 class Store:
-    def __init__(self, sets: Path, labels: Path, labeler: str):
+    def __init__(self, sets: Path, labels: Path, labeler: str, pairs: dict[str, dict] | None = None):
         self.labels = labels
         self.labeler = labeler
         self.taxonomy = load_taxonomy()
         self.paths = {path.stem: path for path in sorted(sets.glob("*/*.json"))}
+        self.pairs = {side: partner for side, partner in (pairs or {}).items()
+                      if side in self.paths and partner["setId"] in self.paths}
+        partners = {partner["setId"] for partner in self.pairs.values()}
         # Each set's exercise and rep indexes, kept so that saving labels doesn't parse the whole set file again.
         self.shapes: dict[str, tuple[str, set[int]]] = {}
         # The page can send two saves for one set at once, and they share a temporary file.
         self.write_lock = threading.Lock()
-        self.summaries = sorted((self.summarize(path) for path in self.paths.values()), key=lambda s: s["startedAt"])
+        # A pair's front set is labeled through its side set, so it isn't listed on its own.
+        self.summaries = sorted((self.summarize(path) for set_id, path in self.paths.items() if set_id not in partners),
+                                key=lambda s: s["startedAt"])
 
     def summarize(self, path: Path) -> dict:
         record = json.loads(path.read_text())
         self.shapes[path.stem] = (record["exercise"], {rep["index"] for rep in record["reps"]})
         keys = ("setId", "participantId", "exercise", "view", "intent", "startedAt", "hasVideo")
-        return {key: record[key] for key in keys} | {"reps": len(record["reps"])}
+        partner = self.pairs.get(path.stem)
+        return {key: record[key] for key in keys} | {"reps": len(record["reps"]), "partnerView": "front" if partner else None}
 
     def set_list(self) -> list[dict]:
         return [summary | {"labeled": self.labeled_count(summary["setId"])} for summary in self.summaries]
@@ -64,13 +85,13 @@ class Store:
     def labeled_count(self, set_id: str) -> int:
         return sum(1 for rep in (self.read_labels(set_id) or {}).get("reps", []) if rep.get("done"))
 
-    def set_detail(self, set_id: str) -> dict:
+    def set_detail(self, set_id: str, with_partner: bool = True) -> dict:
         record = json.loads(self.paths[set_id].read_text())
         frames = [
             [frame["ptsMs"], [[round(v, 4) for v in point[:4]] for point in frame["landmarks"]] if frame["landmarks"] else None]
             for frame in record["frames"]
         ]
-        return {
+        detail = {
             "setId": set_id,
             "exercise": record["exercise"],
             "view": record["view"],
@@ -79,6 +100,12 @@ class Store:
             "reps": record["reps"],
             "frames": frames,
         }
+        partner = self.pairs.get(set_id) if with_partner else None
+        if partner:
+            # The front set's clock reads offsetMs more than the side set's at the same moment.
+            detail["partner"] = self.set_detail(partner["setId"], with_partner=False) | {"offsetMs": partner["offsetMs"]}
+            del detail["partner"]["reps"]
+        return detail
 
     def video_path(self, set_id: str) -> Path:
         return self.paths[set_id].with_suffix(".mp4")
@@ -225,17 +252,20 @@ if __name__ == "__main__":
     parser.add_argument("sets", type=Path, help="directory with one folder per recorded set")
     parser.add_argument("--labeler", required=True, help="your name, used in the label file names")
     parser.add_argument("--labels", type=Path, help="where label files go (default: 'labels' next to the sets directory)")
+    parser.add_argument("--pairs", type=Path, help="pairs.csv from pair_sets.py, to label front and side sets together")
     parser.add_argument("--port", type=int, default=8000)
     arguments = parser.parse_args()
     if not re.fullmatch(r"[a-z0-9_-]+", arguments.labeler):
         parser.error("--labeler must be lowercase letters, digits, '-' or '_'")
 
     sets_directory = arguments.sets.resolve()
-    Handler.store = Store(sets_directory, arguments.labels or sets_directory.parent / "labels", arguments.labeler)
+    Handler.store = Store(sets_directory, arguments.labels or sets_directory.parent / "labels", arguments.labeler,
+                          load_pairs(arguments.pairs))
     # Local only: the page serves participant video.
     server = ThreadingHTTPServer(("127.0.0.1", arguments.port), Handler)
     url = f"http://127.0.0.1:{arguments.port}/"
-    print(f"{len(Handler.store.paths)} sets, labeling as {arguments.labeler}. Open {url} (Ctrl-C to stop)")
+    paired = f", {len(Handler.store.pairs)} of them front and side pairs" if Handler.store.pairs else ""
+    print(f"{len(Handler.store.summaries)} sets to label{paired}, labeling as {arguments.labeler}. Open {url} (Ctrl-C to stop)")
     webbrowser.open(url)
     try:
         server.serve_forever()

@@ -28,8 +28,12 @@
   .set small { display: flex; justify-content: space-between; color: var(--muted); font-variant-numeric: tabular-nums; }
   .set.complete small b { color: var(--absent); }
   #player { display: flex; flex-direction: column; padding: 16px; gap: 12px; min-width: 0; }
-  #stage { flex: 1; min-height: 0; background: var(--stage); border-radius: 8px; position: relative; overflow: hidden; }
-  #stage video, #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  #stage { flex: 1; min-height: 0; display: flex; gap: 8px; }
+  .pane { flex: 1; min-width: 0; background: var(--stage); border-radius: 8px; position: relative; overflow: hidden; }
+  .pane[hidden] { display: none; }
+  .pane video, .pane canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .pane .tag { position: absolute; top: 8px; left: 8px; color: #fff; background: rgba(0, 0, 0, 0.55);
+         font-size: 12px; padding: 2px 7px; border-radius: 4px; pointer-events: none; }
   #controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   #controls .time { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
   #reps { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -71,7 +75,10 @@
 <aside id="sets"><header><b>Sets</b><span id="who"></span></header><div id="setList"></div></aside>
 
 <section id="player">
-  <div id="stage"><video id="video" muted playsinline preload="auto"></video><canvas id="overlay"></canvas></div>
+  <div id="stage">
+    <div class="pane" id="mainPane"><video id="video" muted playsinline preload="auto"></video><canvas id="overlay"></canvas><span class="tag" id="mainTag"></span></div>
+    <div class="pane" id="partnerPane" hidden><video id="partnerVideo" muted playsinline preload="auto"></video><canvas id="partnerOverlay"></canvas><span class="tag" id="partnerTag"></span></div>
+  </div>
   <div id="controls">
     <button id="play">Pause</button>
     <button id="back" title="Back one frame">&#9664; frame</button>
@@ -98,6 +105,8 @@ const PAD = 0.4;  // seconds shown on either side of a rep
 const CHOICES = [["present", "Present"], ["absent", "Absent"], ["cant_tell", "Can't tell"]];
 const $ = id => document.getElementById(id);
 const video = $("video"), canvas = $("overlay"), context = canvas.getContext("2d");
+const partnerVideo = $("partnerVideo"), partnerCanvas = $("partnerOverlay"), partnerContext = partnerCanvas.getContext("2d");
+const DRIFT = 0.12;  // seconds the partner video may drift from the main clock before it's moved back
 
 let taxonomy = {}, sets = [], current = null, labels = null, repIndex = 0, focusedError = 0;
 let clock = 0, playing = true, lastTick = null, saveTimer = null, dirty = false, openRequest = 0;
@@ -132,7 +141,7 @@ function renderSets() {
     const button = document.createElement("button");
     button.className = "set" + (current && current.setId === set.setId ? " active" : "") + (set.reps && set.labeled >= set.reps ? " complete" : "");
     button.innerHTML = `<div><b></b></div><small><span></span><b></b></small>`;
-    button.querySelector("b").textContent = `${set.participantId} · ${set.exercise} · ${set.view}`;
+    button.querySelector("b").textContent = `${set.participantId} · ${set.exercise} · ${set.view}${set.partnerView ? " + " + set.partnerView : ""}`;
     button.querySelector("small span").textContent = `${set.setId.slice(0, 8)}${set.hasVideo ? "" : " · no video"}`;
     button.querySelector("small b").textContent = `${set.labeled}/${set.reps}`;
     button.onclick = () => openSet(set.setId);
@@ -154,6 +163,15 @@ async function openSet(setId) {
   history.replaceState(null, "", `#${setId}`);
   if (current.hasVideo) { video.src = `/video/${setId}`; video.style.display = ""; }
   else { video.removeAttribute("src"); video.load(); video.style.display = "none"; }
+  $("mainTag").textContent = `${current.view} view`;
+  const partner = current.partner;
+  $("partnerPane").hidden = !partner;
+  if (partner) {
+    partner.posed = partner.frames.filter(f => f[1]);
+    $("partnerTag").textContent = `${partner.view} view`;
+    if (partner.hasVideo) { partnerVideo.src = `/video/${partner.setId}`; partnerVideo.style.display = ""; }
+    else { partnerVideo.removeAttribute("src"); partnerVideo.load(); partnerVideo.style.display = "none"; }
+  } else { partnerVideo.removeAttribute("src"); partnerVideo.load(); }
   const firstOpen = current.reps.findIndex(r => !isDone(repLabels(r.index)));
   renderSets();
   selectRep(Math.max(firstOpen, 0));
@@ -173,14 +191,21 @@ function selectRep(index) {
   renderReps(); renderPanel();
 }
 
+function partnerTime() { return clock + current.partner.offsetMs / 1000; }
+
 function seek(seconds) {
   clock = Math.max(0, seconds);
   if (current.hasVideo) video.currentTime = clock;
+  if (current.partner?.hasVideo) partnerVideo.currentTime = Math.max(0, partnerTime());
 }
 
 function setPlaying(value) {
   playing = value; lastTick = null;
   $("play").textContent = playing ? "Pause" : "Play";
+  if (current?.partner?.hasVideo) {
+    partnerVideo.playbackRate = Number($("speed").value);
+    if (playing) partnerVideo.play().catch(() => {}); else partnerVideo.pause();
+  }
   if (!current || !current.hasVideo) return;
   video.playbackRate = Number($("speed").value);
   if (playing) video.play().catch(() => {}); else video.pause();
@@ -211,8 +236,11 @@ function renderPanel() {
     return;
   }
   const rep = current.reps[repIndex], state = repLabels(rep.index);
+  const views = current.partner
+    ? `${current.view} and ${current.partner.view} views, one label for both · "can't tell" only if neither view shows it`
+    : `${current.view} view · label from the definitions, and don't guess`;
   panel.innerHTML = `<h2>Rep ${rep.index + 1} of ${current.reps.length}</h2>
-    <div class="sub">${current.exercise} · ${current.view} view · label from the definitions, and don't guess</div>`;
+    <div class="sub">${current.exercise} · ${views}</div>`;
 
   errorsForSet().forEach((error, i) => {
     const block = document.createElement("div");
@@ -309,8 +337,8 @@ async function flush() {
   }
 }
 
-function nearestPose(ms) {
-  const frames = current.posed;
+function nearestPose(set, ms) {
+  const frames = set.posed;
   if (!frames.length) return null;
   let low = 0, high = frames.length - 1;
   while (low < high) { const mid = (low + high) >> 1; if (frames[mid][0] < ms) low = mid + 1; else high = mid; }
@@ -319,16 +347,21 @@ function nearestPose(ms) {
 }
 
 function draw() {
-  const box = $("stage").getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
+  drawPose($("mainPane"), canvas, context, current, video, clock);
+  if (current?.partner) drawPose($("partnerPane"), partnerCanvas, partnerContext, current.partner, partnerVideo, partnerTime());
+}
+
+function drawPose(pane, canvas, context, set, video, seconds) {
+  const box = pane.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
   if (canvas.width !== Math.round(box.width * ratio) || canvas.height !== Math.round(box.height * ratio)) {
     canvas.width = Math.round(box.width * ratio); canvas.height = Math.round(box.height * ratio);
   }
   context.clearRect(0, 0, canvas.width, canvas.height);
-  if (!current) return;
-  const aspect = current.hasVideo && video.videoWidth ? video.videoWidth / video.videoHeight : current.aspect;
+  if (!set) return;
+  const aspect = set.hasVideo && video.videoWidth ? video.videoWidth / video.videoHeight : set.aspect;
   const scale = Math.min(canvas.width / aspect, canvas.height);
   const width = scale * aspect, height = scale, left = (canvas.width - width) / 2, top = (canvas.height - height) / 2;
-  const pose = $("skeleton").checked || !current.hasVideo ? nearestPose(clock * 1000) : null;
+  const pose = $("skeleton").checked || !set.hasVideo ? nearestPose(set, seconds * 1000) : null;
   if (!pose) return;
   context.lineWidth = Math.max(2, width / 180); context.lineCap = "round";
   for (const [a, b] of BONES) {
@@ -355,14 +388,25 @@ function tick(now) {
     if ($("loop").checked) { seek(start); if (current.hasVideo) video.play().catch(() => {}); }
     else setPlaying(false);
   }
+  syncPartner();
   $("time").textContent = `${clock.toFixed(2)} s`;
   draw();
+}
+
+// The partner video plays on its own and is pulled back when it drifts, which is smoother than seeking every frame.
+function syncPartner() {
+  if (!current.partner?.hasVideo || partnerVideo.seeking || !partnerVideo.duration) return;
+  const target = partnerTime();
+  const outside = target < 0 || target > partnerVideo.duration;
+  if (Math.abs(partnerVideo.currentTime - target) > DRIFT && !outside) partnerVideo.currentTime = target;
+  if (playing && !outside && partnerVideo.paused) partnerVideo.play().catch(() => {});
+  if ((!playing || outside) && !partnerVideo.paused) partnerVideo.pause();
 }
 
 $("play").onclick = () => setPlaying(!playing);
 $("back").onclick = () => stepFrame(-1);
 $("forward").onclick = () => stepFrame(1);
-$("speed").onchange = () => { video.playbackRate = Number($("speed").value); };
+$("speed").onchange = () => { video.playbackRate = partnerVideo.playbackRate = Number($("speed").value); };
 
 document.addEventListener("keydown", event => {
   if (!current || event.metaKey || event.ctrlKey || event.altKey) return;

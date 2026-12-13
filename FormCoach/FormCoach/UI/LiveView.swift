@@ -5,6 +5,12 @@ struct LiveView: View {
     @State private var model = LiveViewModel()
     @State private var isShowingSetup = false
     @State private var isShowingRecordings = false
+    @State private var isShowingGuide = false
+    /// Off by default, so the app opens as a coach. On, the screen is the recording setup from before: the metrics,
+    /// the participant sheet, saved sets, and every pose and feedback setting.
+    @AppStorage("researchMode") private var isResearchMode = false
+    /// The metrics over the coach view. Research mode always shows them.
+    @AppStorage("showMetrics") private var showsMetrics = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -12,19 +18,25 @@ struct LiveView: View {
             Color.black.ignoresSafeArea()
             CameraPreview(layer: model.previewLayer)
                 .ignoresSafeArea()
-            LiveSkeleton(model: model)
+            LiveSkeleton(model: model, isResearchMode: isResearchMode)
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
 
-            VStack(spacing: 8) {
-                LiveTopBar(model: model)
-                messages
-                Spacer()
-                feedback
-                controls
+            if isResearchMode {
+                VStack(spacing: 8) {
+                    LiveTopBar(model: model)
+                    messages
+                    Spacer()
+                    feedback
+                    controls
+                }
+                .padding(12)
+                .animation(.easeOut(duration: 0.2), value: model.repFeedback)
+            } else {
+                CoachOverlay(model: model, showsMetrics: $showsMetrics, isResearchMode: $isResearchMode) {
+                    isShowingGuide = true
+                }
             }
-            .padding(12)
-            .animation(.easeOut(duration: 0.2), value: model.repFeedback)
 
             if case .countdown(let seconds) = model.recordingState {
                 countdown(seconds)
@@ -42,6 +54,12 @@ struct LiveView: View {
         .sheet(isPresented: $isShowingRecordings) {
             RecordingsView()
         }
+        .sheet(item: $model.recap) { recap in
+            SetSummaryView(recap: recap)
+        }
+        .sheet(isPresented: $isShowingGuide) {
+            SetupGuideView(placement: .recommended(for: model.exercise, view: model.view))
+        }
     }
 
     @ViewBuilder
@@ -58,13 +76,18 @@ struct LiveView: View {
     @ViewBuilder
     private var feedback: some View {
         if let feedback = model.repFeedback {
-            Text(feedback.text)
-                .font(.title2.bold())
-                .foregroundStyle(.white)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 10)
-                .background((feedback.cue == nil ? Color.green : .red).opacity(0.85), in: Capsule())
-                .transition(.opacity)
+            VStack(spacing: 0) {
+                Text(feedback.text)
+                    .font(.title2.bold())
+                Text(feedback.source.displayName)
+                    .font(.caption2.weight(.semibold))
+                    .opacity(0.8)
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 10)
+            .background((feedback.cue == nil ? Color.green : .red).opacity(0.85), in: Capsule())
+            .transition(.opacity)
         }
     }
 
@@ -128,6 +151,13 @@ struct LiveView: View {
             }
             .pickerStyle(.menu)
             Toggle("Live feedback", isOn: $model.feedbackEnabled)
+            Picker("Feedback from", selection: $model.feedbackSource) {
+                ForEach(FeedbackSource.allCases) { Text($0.displayName).tag($0) }
+            }
+            .pickerStyle(.menu)
+            if let note = model.feedbackSourceNote {
+                Text(note)
+            }
             if model.view == .front {
                 Picker("Front signal", selection: $model.frontVariant) {
                     ForEach(FrontSignalVariant.allCases) { Text($0.displayName).tag($0) }
@@ -136,6 +166,9 @@ struct LiveView: View {
             }
             Button("Reset Count", systemImage: "arrow.counterclockwise") {
                 model.resetCount()
+            }
+            Section {
+                Toggle("Research mode", isOn: $isResearchMode)
             }
         } label: {
             Label("Settings", systemImage: "slider.horizontal.3")
@@ -180,11 +213,21 @@ struct LiveView: View {
     }
 
     private func countdown(_ seconds: Int) -> some View {
-        Text("\(seconds)")
-            .font(.system(size: 140, weight: .bold, design: .rounded))
-            .foregroundStyle(.white)
-            .shadow(radius: 8)
-            .allowsHitTesting(false)
+        VStack(spacing: 0) {
+            Text("\(seconds)")
+                .font(.system(size: 140, weight: .bold, design: .rounded))
+                .contentTransition(.numericText(countsDown: true))
+            if !isResearchMode {
+                Text("Get in position")
+                    .font(.title3.weight(.semibold))
+                    .fontDesign(.rounded)
+            }
+        }
+        .foregroundStyle(.white)
+        .shadow(radius: 8)
+        .animation(.snappy, value: seconds)
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -193,13 +236,15 @@ struct LiveView: View {
 
 private struct LiveSkeleton: View {
     let model: LiveViewModel
+    let isResearchMode: Bool
 
     var body: some View {
         SkeletonOverlay(
             pose: model.snapshot.pose,
             rotationAngle: model.snapshot.rotationAngle,
             layer: model.previewLayer,
-            highlight: model.repFeedback?.cue == nil ? nil : .red
+            color: isResearchMode ? .green : Theme.teal,
+            highlight: model.repFeedback?.cue == nil ? nil : isResearchMode ? .red : Theme.coral
         )
     }
 }

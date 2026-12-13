@@ -91,6 +91,10 @@ public struct SetRecord: Codable, Equatable, Sendable {
         public var battery: Battery?
         /// Each change of thermal state during the set, starting with the state at the first frame.
         public var thermalTimeline: [ThermalChange]?
+        /// The app's physical memory footprint, sampled about once a second, in megabytes. Missing in sets
+        /// recorded before December 11, 2026.
+        public var memoryPeakMB: Double?
+        public var memoryMeanMB: Double?
 
         public init(
             framesCaptured: Int,
@@ -99,7 +103,9 @@ public struct SetRecord: Codable, Equatable, Sendable {
             meanInferenceMs: Double,
             thermalPeak: String,
             battery: Battery? = nil,
-            thermalTimeline: [ThermalChange]? = nil
+            thermalTimeline: [ThermalChange]? = nil,
+            memoryPeakMB: Double? = nil,
+            memoryMeanMB: Double? = nil
         ) {
             self.framesCaptured = framesCaptured
             self.framesWithPose = framesWithPose
@@ -108,6 +114,8 @@ public struct SetRecord: Codable, Equatable, Sendable {
             self.thermalPeak = thermalPeak
             self.battery = battery
             self.thermalTimeline = thermalTimeline
+            self.memoryPeakMB = memoryPeakMB
+            self.memoryMeanMB = memoryMeanMB
         }
     }
 
@@ -162,6 +170,12 @@ public struct SetRecord: Codable, Equatable, Sendable {
     public var reps: [RepRecord]
     /// The rule baseline's verdicts, one per rep, matched by `repIndex`.
     public var assessments: [RepAssessment]
+    /// The trained classifier's results, one per rep, matched by `repIndex`. Missing when no model ran: in sets
+    /// recorded before December 12, 2026, for sit-ups, which have no model, and when the model failed to load.
+    public var modelAssessments: [ModelAssessment]?
+    /// Which result drove the cues during the set, when `feedbackEnabled`. Missing in sets recorded before
+    /// December 12, 2026, which always used the rules.
+    public var feedbackSource: FeedbackSource?
     public var segmenterConfig: SegmenterConfig
     public var ruleConfig: FormRuleThresholds
     public var runtimeSummary: RuntimeSummary
@@ -185,7 +199,9 @@ public struct SetRecord: Codable, Equatable, Sendable {
         assessments: [RepAssessment],
         segmenterConfig: SegmenterConfig,
         ruleConfig: FormRuleThresholds,
-        runtimeSummary: RuntimeSummary
+        runtimeSummary: RuntimeSummary,
+        modelAssessments: [ModelAssessment]? = nil,
+        feedbackSource: FeedbackSource? = nil
     ) {
         self.schemaVersion = Self.currentSchemaVersion
         self.setId = setId
@@ -207,6 +223,8 @@ public struct SetRecord: Codable, Equatable, Sendable {
         self.segmenterConfig = segmenterConfig
         self.ruleConfig = ruleConfig
         self.runtimeSummary = runtimeSummary
+        self.modelAssessments = modelAssessments
+        self.feedbackSource = feedbackSource
     }
 
     public func encoded() throws -> Data {
