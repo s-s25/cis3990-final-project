@@ -61,7 +61,7 @@ Not changed:
 
 ## Simulated results with the fixes (simulator v3)
 
-Simulator v3 is version 2's 16 + 6 simulated people, unchanged, replayed through the fixed counter and rules, relabeled, and retrained. The commands are in `data/results/rerun_sim_v3.sh`, and the results are in `data/results/sim-v3-results/`.
+Simulator v3 is version 2's 16 + 6 simulated people, unchanged, replayed through the fixed counter and rules, relabeled, and retrained. The commands are in [`analysis/pipelines/rebuild_sim_v3.sh`](../analysis/pipelines/rebuild_sim_v3.sh), and the results are in `data/results/sim-v3-results/`.
 
 Counting, simulated people, camera at its intended angle:
 
