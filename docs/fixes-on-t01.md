@@ -35,4 +35,27 @@ The changes, all in [`RepSignal.swift`](../FormCoach/Packages/FormCoachCore/Sour
 
 Tests: `swift test`, 112 passing, 4 of them new.
 
+## Form rules
+
+Development results on T01's December 12 reps, replayed with the fixed counter. Labels come from each set's instruction, as in `december-12-results.md`.
+
+| Error, view | Error reps flagged, before | After | Clean reps flagged, before | After |
+|---|---|---|---|---|
+| Knee valgus, front | 0 of 8 | **8 of 8** | 0 of 8 | 0 of 8 |
+| Elbow flare, front | 0 of 5 | **3 of 5** | 0 of 8 | 0 of 8 |
+| Partial range, front | – | – | 8 of 8 | **can't tell** |
+
+The changes, in [`FormRules.swift`](../FormCoach/Packages/FormCoachCore/Sources/FormCoachCore/FormRules.swift):
+
+1. **Knee valgus threshold: 0.2 to 0.06 shoulder widths.** Deliberate reps measured 0.09 to 0.16, clean front squats at most 0.03. The new threshold sits halfway between.
+2. **Elbow flare threshold: 75 to 55 degrees.** From the front, MediaPipe's 3D landmarks read the upper arm's angle low. Deliberate flare measured 48 to 61, the correct set 31 to 54. Natural reps reached 68, but only on the rep that included getting into position.
+3. **Partial range is judged only from the side.**
+   - From the front, full push-ups bottomed out at 104 to 112 degrees on the 3D elbow, so the 100-degree limit flagged every clean rep. T01 recorded no partial-range front set, so there's nothing to tune a front threshold on.
+   - The side view, which the taxonomy rates Good, and the models still cover it: neither model flagged a clean front rep.
+
+Not changed:
+
+- **Hip sag and pike** still say "can't tell" on the December 12 side push-ups. The near leg was out of frame: the ankle and the knee were both missing from most frames of every rep, so there is no body line to measure. The fix is framing, not the rule.
+- **Heel lift** stays off, as before.
+
 Simulated results still need rerunning: the simulated sets were replayed with the old counter. Until they're rerun, the report's simulated counting numbers describe the December 12 build.

@@ -69,8 +69,10 @@ public struct FormRuleThresholds: Codable, Equatable, Sendable {
     /// How long the deepest or highest point must last; shorter, since the bottom of a rep is brief.
     public var rangeHoldSeconds = 0.1
 
-    /// Knee inside the hip-to-ankle line, in shoulder widths.
-    public var kneeValgusShoulderWidths = 0.2
+    /// Knee inside the hip-to-ankle line, in shoulder widths. Was 0.2 until December 12, 2026, above every
+    /// real rep: on T01's December 12 front squats, deliberate knee valgus measured 0.09 to 0.16 and clean
+    /// reps at most 0.03.
+    public var kneeValgusShoulderWidths = 0.06
     /// Torso angle from vertical at the bottom; past 45 it's closer to horizontal than vertical.
     public var forwardLeanDegrees = 45.0
     /// Rise of the heel-to-toe line above its flattest angle in the rep.
@@ -85,8 +87,10 @@ public struct FormRuleThresholds: Codable, Equatable, Sendable {
     public var hipSagBodyLengths = 0.07
     /// Hip distance above that line, in body lengths.
     public var hipPikeBodyLengths = 0.08
-    /// Upper arm angle from the torso at the bottom, measured in the plane of the back.
-    public var elbowFlareDegrees = 75.0
+    /// Upper arm angle from the torso at the bottom, measured in the plane of the back. Was 75 until
+    /// December 12, 2026: MediaPipe's 3D landmarks read the angle low from the front, and on T01's December 12
+    /// front push-ups deliberate flare measured 48 to 61 and the correct set 31 to 54.
+    public var elbowFlareDegrees = 55.0
     /// The elbow must bend at least this far at the bottom.
     public var pushupBottomElbowDegrees = 100.0
     /// The elbow must straighten at least this far at the top. A rep runs from just after the top to just as
@@ -176,9 +180,11 @@ public struct FormRules: Sendable {
             false
         case .squatKneeValgus, .pushupElbowFlare:
             view == .front
-        case .squatForwardLean, .pushupHipsSag, .pushupHipsPike, .situpFeetLift:
+        // From the front the elbow angle is foreshortened: full push-ups on T01's December 12 front sets read
+        // 104 to 112 degrees at the bottom even in 3D, so the rule flagged every clean rep (December 12, 2026).
+        case .squatForwardLean, .pushupHipsSag, .pushupHipsPike, .situpFeetLift, .pushupPartialROM:
             view == .side
-        case .squatInsufficientDepth, .pushupPartialROM, .situpNeckPull, .situpPartialROM:
+        case .squatInsufficientDepth, .situpNeckPull, .situpPartialROM:
             true
         }
     }
