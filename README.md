@@ -1,15 +1,15 @@
-# cis3990-final-project
+# FormCoach
 @s-s25 @DaChelimo | Final course project for Penn CIS 3990: Mobile and IoT Computing
 
-**FormCoach** is an iPhone app that counts squats, push-ups, and sit-ups and flags form mistakes as they happen, using on-device pose estimation (MediaPipe) and spoken cues. Every rep is judged by hand-written joint-angle rules and by a small trained classifier running in Core ML. The final report is in [`docs/report/`](docs/report/).
+**FormCoach** is an iPhone app that counts squats, push-ups, and sit-ups and flags form mistakes as they happen, using on-device pose estimation (MediaPipe) and spoken cues. Every rep is judged by hand-written joint-angle rules and by a small trained classifier running in Core ML. The final report is [`docs/report/FormCoach-report.pdf`](docs/report/FormCoach-report.pdf), built from `report.typ` in the same folder with [Typst](https://typst.app).
 
 ## What's here
 
 | Folder | What it holds |
 |---|---|
 | `FormCoach/` | The iOS app. `FormCoach/Packages/FormCoachCore` holds everything that doesn't touch hardware: smoothing, the rep counter, the rules, the classifier's features, and the set file format, plus `formcoach-replay`, which runs saved sets through that code on a Mac. |
-| `analysis/` | Python tools: labelling, agreement, set pairing, dataset checks, simulation, training, and Core ML export. |
-| `docs/` | The proposal, the report, plans, and dated results. Each result says when it was measured and on what. |
+| `analysis/` | Python tools: labeling, agreement, set pairing, dataset checks, simulation, training, and Core ML export. |
+| `docs/` | The proposal, the report, the labeling guide and error definitions, the IRB drafts, and dated results. Each result says when it was measured and on what. |
 | `data/` | Recordings, simulated sets, and results. Not in git (see [Data](#data)). |
 
 ## Build and run the app
