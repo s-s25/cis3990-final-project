@@ -2,7 +2,7 @@
 
 Written December 12, 2026. The submission stands on T01's data alone. If T02 sends sets before the deadline, these steps add them, from the quickest result to the slowest. Each step is useful by itself; stop wherever time runs out.
 
-**Done the night of December 12:** steps 1 to 4 and 6, on T02's 8 sets from that evening. Results and decisions are in [`t02-results.md`](t02-results.md). The hand counts are `data/rep_truth_2026-12-12-T02.csv`. Step 4 also passed `--real-truth` to `sim_results.py`, so only reps matched to a hand count are scored (extra reps such as walking to the phone aren't scored as clean reps). Step 5 waits until after the submission.
+**Done December 12:** steps 1 to 4 and 6, on T02's 8 sets. Results and decisions are in [`t02-results.md`](t02-results.md). The hand counts are `data/rep_truth_2026-12-12-T02.csv`. Step 4 also passed `--real-truth` to `sim_results.py`, so only reps matched to a hand count are scored (extra reps such as walking to the phone aren't scored as clean reps). Step 5 waits until after the submission.
 
 Run Python from `analysis/` as `.venv/bin/python`. Set `R=../FormCoach/Packages/FormCoachCore/.build/release/formcoach-replay` after building it (`swift build -c release --product formcoach-replay` in `FormCoach/Packages/FormCoachCore`).
 
@@ -14,7 +14,7 @@ Copy each `<setId>/` folder (its `.json` and `.mp4`) into `data/incoming/T02-<da
 .venv/bin/python summarize_sets.py ../data/incoming/T02-<date>
 ```
 
-Fix any wrong intent in the JSON before going on, and list the fixes in the results doc, as for T01 in `december-12-results.md`.
+Fix any wrong intent in the JSON before going on, and list the fixes in the results doc, as for T01 in `first-real-test.md`.
 
 ## 2. Count the reps by hand
 

@@ -1,6 +1,6 @@
 # Simulation Results
 
-> **Superseded for the final report (December 12, 2026, night):** the report's simulated numbers come from simulator v3, which is version 2's people replayed through the fixed counter and rules. See [`fixes-on-t01.md`](fixes-on-t01.md) and `data/results/sim-v3-results/`. The version 2 numbers below stay as the record.
+> **Superseded for the final report (December 12, 2026):** the report's simulated numbers come from simulator v3, which is version 2's people replayed through the fixed counter and rules. See [`fixes-on-t01.md`](fixes-on-t01.md) and `data/results/sim-v3-results/`. The version 2 numbers below stay as the record.
 
 **Date:** December 7, 2026. **Measured on:** sets simulated from T01's November 10 recordings (iPhone 16 Pro Max, iOS 27.0.1), replayed through the app's code on branch `feature/final-sprint`; models trained on a MacBook Pro (Apple silicon, PyTorch on MPS), seed 0, 300 epochs. Training ran on the Mac rather than the Pavilion because it takes minutes and the Core ML export needs macOS.
 

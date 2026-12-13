@@ -4,7 +4,7 @@ A correct set's reps get every error absent. A deliberate set's reps get the int
 others are left unlabeled, which training masks out. Natural sets are skipped. A counted rep that matches no
 hand-counted rep (within 0.5 s of its bottom), such as getting into position, is marked unusable.
 
-These are the labels `december-12-results.md` scored the rules and models against, written out so `train.py`
+These are the labels `first-real-test.md` scored the rules and models against, written out so `train.py`
 can learn from real reps.
 
 Usage: .venv/bin/python instruction_labels.py <replayed-sets> <truth.csv> <labels-directory>

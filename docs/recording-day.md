@@ -15,7 +15,7 @@
 | A | Stephen's iPhone 16 Pro Max | Front | The app's intended setup. Speed, battery, and memory numbers come only from this phone |
 | B | Andrew's iPhone | Side | Landmarks for the side view and the depth check |
 
-## Tonight (Friday)
+## The day before
 
 - [ ] **Stephen:** build `feature/final-submission` onto both phones from your Mac. Your signing is already in `FormCoach/Signing.local.xcconfig` (git ignores it), so `project.pbxproj` needs no edit; the old uncommitted signing change is gone and saved in a patch if you ever want it. For Andrew's phone: plug it in, turn on **Settings > Privacy & Security > Developer Mode**, restart it when asked, then pick it as the run destination in Xcode.
 - [ ] **Both phones:** **Settings > General > Date & Time > Set Automatically** on. The pairing script uses each set's start time.

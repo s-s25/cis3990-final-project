@@ -1,6 +1,6 @@
 # Demo Video
 
-**Built December 12, 2026; rebuilt that night with the T02 card. Lines split between us on December 13.** 108 seconds, 1080p.
+**Built December 12, 2026, then rebuilt with the T02 card and with the lines split between us.** 108 seconds, 1080p.
 
 No new filming was needed. The video uses T01's December 12 sets, played back through the app's real coach screen in the iOS Simulator. Each clip shows:
 
@@ -33,7 +33,7 @@ The scripts are in [`analysis/demo/`](../analysis/demo). Their outputs go to `da
 
 Clips used: 4 (side squats, forward lean), 7 (side push-ups), and 11 (side sit-ups, feet lifting). T01 chose them.
 
-Lines 9 and 10 describe the first test on T01's December 12 sets, before the fixes in [`fixes-on-t01.md`](fixes-on-t01.md). The cards on screen match: line 9's card is titled "First test", and line 10 ends on a "Fixed after that test" card with the recounts (front push-ups 21 of 21, all 152 reps), noting that the fixes were tuned on those same sets. That card was added on the night of December 12 without re-recording the voice.
+Lines 9 and 10 describe the first test on T01's December 12 sets, before the fixes in [`fixes-on-t01.md`](fixes-on-t01.md). The cards on screen match: line 9's card is titled "First test", and line 10 ends on a "Fixed after that test" card with the recounts (front push-ups 21 of 21, all 152 reps), noting that the fixes were tuned on those same sets. That card was added later without re-recording the voice.
 
 Line 11 reports the held-out test on T02's sets ([`t02-results.md`](t02-results.md)). Its card shows reps found (53 of 53), the 10 extra reps, and candidate B's heel-lift result (5 of 8 caught, 0 of 8 flat heels flagged), with the simulation-only model's 8 of 8 false alarms and the flare false alarms in the footnote.
 

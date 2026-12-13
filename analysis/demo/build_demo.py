@@ -113,7 +113,7 @@ def card(name):
         draw.text((W / 2, top + 250), "Stephen Schmidt · Andrew Chelimo", font=font(44), fill="white", anchor="mm")
         draw.text((W / 2, top + 310), "CIS 3990: Mobile and IoT Computing · Fall 2026 · University of Pennsylvania", font=font(34), fill=MUTED, anchor="mm")
     elif name == "results":
-        draw.text((160, 150), "First test on my real sets, December 12", font=font(70, bold=True), fill="white")
+        draw.text((160, 150), "First test on my real sets", font=font(70, bold=True), fill="white")
         draw.text((160, 245), "Reps the counter got right, checked by hand against the video", font=font(40), fill=MUTED)
         rows = [("Squats, front and side", "61 of 61", TEAL), ("Push-ups, side", "26 of 26", TEAL),
                 ("Push-ups, front (phone on the carpet)", "9 of 21", CORAL), ("Sit-ups, front and side", "39 of 44, 7 extra", (233, 196, 106))]
@@ -128,7 +128,7 @@ def card(name):
         draw.text((160, 245), "Same sets, counted again by the fixed app", font=font(40), fill=MUTED)
         rows = [("Push-ups, front: follow the elbows, which stay in view", "21 of 21", TEAL),
                 ("Sit-ups: skip lying down and getting up", "44 of 44", TEAL),
-                ("Every rep on my December 12 sets", "152 of 152", TEAL)]
+                ("Every rep in that test", "152 of 152", TEAL)]
         for i, (label, value, color) in enumerate(rows):
             y = 380 + i * 135
             draw.rounded_rectangle([160, y, 1760, y + 105], radius=22, fill=NAVY)

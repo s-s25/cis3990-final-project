@@ -1,6 +1,6 @@
 # Model candidates, frozen before T02
 
-**Frozen December 12, 2026, 8:30 PM EST**, before any T02 set reached this machine (`data/incoming/` held only T01 folders). Neither candidate is changed after this. When T02's sets arrive, both are tested on them once, as they are, and the report gives both results, whichever wins.
+**Frozen December 12, 2026**, before any T02 set reached this machine (`data/incoming/` held only T01 folders). Neither candidate is changed after this. When T02's sets arrive, both are tested on them once, as they are, and the report gives both results, whichever wins.
 
 | | Candidate A | Candidate B |
 |---|---|---|
@@ -24,7 +24,7 @@ Check them with `shasum -a 256 data/sim-v3/models/*.pt data/simreal-v4/models/*.
 
 ## Result on T02
 
-Tested once each, December 12 night, on T02's 8 sets ([`t02-results.md`](t02-results.md)). Hashes checked unchanged before the test. **B won**: its CNN told T02's lifted heels from flat ones (5 of 8 caught, 0 of 8 false alarms, against A's 7 of 8 and 8 of 8), and raised 10 flags on T02's clean squats and push-ups against A's 23. Both CNNs flagged all 8 of T02's correct front push-ups for elbow flare. The app now ships B.
+Tested once each, on T02's 8 sets ([`t02-results.md`](t02-results.md)). Hashes checked unchanged before the test. **B won**: its CNN told T02's lifted heels from flat ones (5 of 8 caught, 0 of 8 false alarms, against A's 7 of 8 and 8 of 8), and raised 10 flags on T02's clean squats and push-ups against A's 23. Both CNNs flagged all 8 of T02's correct front push-ups for elbow flare. The app now ships B.
 
 ## Why two
 
