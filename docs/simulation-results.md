@@ -81,7 +81,7 @@ Commands: as in Reproduce below, with `../data/sim-v2` and `../data/sim-v2-place
 
 ## Why simulation
 
-We chose not to go through the IRB process, so no one outside the team has been recorded (see [irb/README.md](irb/README.md)). The planned recording day with both team members didn't happen before the presentation. Instead, simulated people are built on top of our own recorded reps, with form errors put in on purpose so every rep's label is exact.
+We chose not to go through the IRB process, so no one outside the team has been recorded. The planned recording day with both team members didn't happen before the presentation. Instead, simulated people are built on top of our own recorded reps, with form errors put in on purpose so every rep's label is exact.
 
 **Read every model number here as a best case.** Simulated errors are cleaner and more consistent than real ones, all base motion comes from one person, and how well a model sees an error from the "wrong" view depends on the simulator's model of MediaPipe's depth error. The check on real reps at the end is the result that counts.
 

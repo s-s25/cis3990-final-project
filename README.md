@@ -9,7 +9,7 @@
 |---|---|
 | `FormCoach/` | The iOS app. `FormCoach/Packages/FormCoachCore` holds everything that doesn't touch hardware: smoothing, the rep counter, the rules, the classifier's features, and the set file format, plus `formcoach-replay`, which runs saved sets through that code on a Mac. |
 | `analysis/` | Python tools: labeling, agreement, set pairing, dataset checks, simulation, training, and Core ML export. |
-| `docs/` | The proposal, the report, the labeling guide and error definitions, the IRB drafts, and dated results. Each result says when it was measured and on what. |
+| `docs/` | The proposal, the report, the labeling guide and error definitions, and dated results. Each result says when it was measured and on what. |
 | `data/` | Recordings, simulated sets, and results. Not in git (see [Data](#data)). |
 
 ## Build and run the app
@@ -85,4 +85,4 @@ The dated docs give the exact commands and settings behind each number: [`simula
 - Only the two team members were recorded, coded T01 and T02. No names appear in the data.
 - No photos or video of people go in git, in `docs/`, or on the training machine. Video stays in the team's restricted folder and is deleted by December 31, 2026.
 - `data/` is git-ignored. Set files hold pose landmarks, not video, but landmarks aren't anonymous either, so they stay out of git too.
-- No one outside the team is recorded without IRB approval; see [`docs/irb/README.md`](docs/irb/README.md).
+- No one outside the team was recorded. Recording anyone else would need IRB review first.
