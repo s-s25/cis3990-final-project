@@ -1,10 +1,7 @@
 // FormCoach final report. Build: typst compile docs/report/report.typ
-// Draft markers: #todo[...] renders in red. Search for "todo[" before submitting; none may remain.
 
 #let navy = rgb("#1B2A4A")
 #let teal = rgb("#2A9D8F")
-#let draft = false
-#let todo(body) = if draft { box(fill: rgb("#FDECEA"), inset: (x: 3pt, y: 1pt), radius: 2pt, text(fill: rgb("#B3261E"), size: 0.9em)[TODO: #body]) }
 
 #set document(title: "FormCoach: On-Device Exercise Form Feedback", author: ("Stephen Schmidt", "Andrew Chelimo"))
 #set page(paper: "us-letter", margin: (x: 1in, y: 1in), numbering: "1")
@@ -17,6 +14,7 @@
 #show raw: set text(size: 0.92em)
 #set table(stroke: (x, y) => if y == 0 { (bottom: 0.7pt + navy) } else { (bottom: 0.3pt + luma(200)) }, inset: (x: 5pt, y: 3.5pt))
 #show table.cell.where(y: 0): set text(weight: "bold")
+#show table: set par(justify: false)
 #show figure.caption: set text(size: 0.92em)
 
 #align(center)[
@@ -176,7 +174,7 @@ Simulated sets are written in the app's set format and replayed through the app'
 
 We compared simulated sets with T01's real ones in three ways: the noise itself, the gap between real and simulated reps feature by feature (the median over the 124 summary features of the difference in means divided by the pooled standard deviation), and a classifier trying to tell real reps from simulated ones (@fidelity).
 
-#figure(
+#figure(placement: auto,
   table(columns: 5, align: (left, center, center, center, center),
     table.header[][Squat, side: v1][Squat, side: v2][Squat, front: v1][Squat, front: v2],
     [Shoulder spread in the image (real: 0.05 side, 0.68 front)], [0.38], [0.03], [0.66], [0.65],
@@ -378,6 +376,12 @@ FormCoach counts reps and gives spoken form feedback on a phone in real time, we
 
 #heading(numbering: none)[Code and reproduction]
 
-The code is in the course repository on branch `feature/final-submission`. `README.md` covers building the app and the analysis environment; `docs/` holds the dated results each number here comes from: `m1-rep-segmentation-results.md`, `dataset-check.md`, `simulation-results.md`, `december-12-results.md`, `fixes-on-t01.md`, `model-candidates.md`, `t02-results.md`, `coreml-in-app.md`, and `recording-day.md`. `analysis/real_counts.py` scores the counter against the hand counts, `analysis/sim_results.py` produces the simulated results and the real-rep check, `analysis/t02_check.py` produces the T02 table, and `analysis/pipelines/rebuild_sim_v3.sh` reruns every simulated number in Section 6 from the saved sets, and `analysis/pipelines/build_candidate_b.sh` builds candidate B.
+The code is in `FormCoach-code.zip`, submitted with this report: a snapshot of our repository's `main` branch. It leaves out MediaPipe's three pose models, which `sh FormCoach/tools/fetch_pose_models.sh` downloads and checks. `README.md` covers building the app and the analysis environment. Each number here comes from a dated document in `docs/`, made by a script in `analysis/`:
+
+- *Counting:* `m1-rep-segmentation-results.md`, `december-12-results.md`, and `fixes-on-t01.md`, scored by `real_counts.py`.
+- *Simulation:* `simulation-results.md`. `pipelines/rebuild_sim_v3.sh` reruns every simulated number in Section 6 from the saved sets.
+- *Models:* `model-candidates.md` and `coreml-in-app.md`. `sim_results.py` produces the real-rep check, and `pipelines/build_candidate_b.sh` builds candidate B.
+- *T02:* `t02-results.md`. `t02_check.py` produces Table 8.
+- *Data:* `recording-day.md` and `dataset-check.md`.
 
 #bibliography("references.bib", style: "ieee")
