@@ -1,6 +1,6 @@
 # Where the project stands
 
-**Written December 12, 2026, evening; updated late that night with T02's results.** Everything is on branch `feature/final-submission`. Due **8 PM Sunday, December 13**, on Gradescope, as one zip:
+**Written December 12, 2026, evening; updated late that night with T02's results, and on December 13 with the voiceover split.** Everything is on branch `feature/final-submission`. Due **8 PM Sunday, December 13**, on Gradescope, as one zip:
 
 - the report PDF;
 - a text file naming the three peer projects we liked most;
@@ -13,7 +13,8 @@
   - Runs MediaPipe Heavy on the GPU at a median 22 poses/s. Feedback comes 72 ms after a rep ends.
   - A 43 KB Core ML network runs next to the rules, at about 2 ms per rep.
 - **Report:** [`docs/report/report.typ`](report/report.typ), 17 pages. Its numbers come from [`december-12-results.md`](december-12-results.md), [`fixes-on-t01.md`](fixes-on-t01.md), [`simulation-results.md`](simulation-results.md), and [`t02-results.md`](t02-results.md).
-- **Demo video:** finished, with a card showing the fixes. See [`demo-video.md`](demo-video.md). The file is in the team Drive folder, not in git.
+- **Demo video:** finished, with a card showing the fixes and one for T02's held-out test. T01 reads lines 1 to 6, 9, and 10; T02 reads 7, 8, 11, and 12. Until T02's takes arrive, T01's takes of 7, 8, and 12 play and line 11's card is silent. See [`demo-video.md`](demo-video.md). The file is in the team Drive folder, not in git.
+- **Submission zip:** `data/submission/make_zip.sh` builds `data/submission/FormCoach-final.zip` from the report PDF, `peer-projects.txt`, and the video. Rebuild it after the last video change.
 
 ## T02's sets: the held-out test
 
@@ -26,7 +27,7 @@ T02 recorded 8 sets on December 12, 8:28 to 8:38 PM; 7 are usable (the correct s
 
 ## Andrew: what's left
 
-- **Voiceover:** record the lines the demo video script gives you (see [`demo-video.md`](demo-video.md)). Your takes replace T01's line by line.
+- **Voiceover:** record lines 7, 8, 11, and 12 of the script in [`demo-video.md`](demo-video.md) as one voice memo. Your takes replace T01's for those lines.
 - **Don't tune anything on your own sets.** They are the report's only held-out test.
 
 ## What changed on the night of December 12
