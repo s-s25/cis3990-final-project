@@ -1,9 +1,10 @@
 """Builds the FormCoach demo video, 1920x1080 at 30 fps.
 
 Each script line gets its visuals and its voiceover. Without recorded lines it uses macOS `say` as a placeholder voice.
-With `--voice DIR`, it uses DIR/line01.wav ... line11.wav (the user's own takes, already cut).
+With `--voice DIR [DIR ...]`, line N uses DIR/lineNN.wav from the last folder that has it, so one speaker's takes can
+replace another's line by line. A line no folder has is left silent, its visuals at their minimum length.
 
-Usage: analysis/.venv/bin/python analysis/demo/build_demo.py [--voice DIR] [--out data/demo/FormCoach-demo.mp4]
+Usage: analysis/.venv/bin/python analysis/demo/build_demo.py [--voice DIR [DIR ...]] [--out data/demo/FormCoach-demo.mp4]
 """
 import argparse
 import json
@@ -39,6 +40,7 @@ LINES = [
     "We could only record ourselves, so we built a simulator. It turns our recorded reps into new people with known mistakes, and every model is tested on simulated people it never trained on.",
     "Then we checked it on my real sets. It counted every squat and every side-view push-up correctly.",
     "It also showed us where it breaks. With the phone on the carpet, the carpet hid my hands, and push-up counting from the front fell apart. Where the phone sits matters as much as the model.",
+    "Then we tested the finished app once on my sets, which nothing had been tuned on. It found all fifty-three of my reps, but it counted ten extra, mostly while I sat down and got up for sit-ups. And the model that also trained on real reps could tell my lifted heels from flat ones, so that's the one the app now ships.",
     "The full results are in our report. Thanks for watching.",
 ]
 
@@ -56,6 +58,7 @@ PLAN = [
     [("full", "sim", 5.0), ("card", "placement")],
     [("card", "results")],
     [("full", "carpet", 11.0), ("card", "fixed", 4.5)],
+    [("card", "t02", 7.0)],
     [("card", "closing")],
 ]
 
@@ -132,7 +135,23 @@ def card(name):
             draw.rectangle([160, y, 172, y + 105], fill=color)
             draw.text((210, y + 52), label, font=font(48), fill="white", anchor="lm")
             draw.text((1720, y + 52), value, font=font(56, bold=True), fill=color, anchor="rm")
-        draw.text((160, 800), "4 extra reps, from getting into position. Tuned on these sets, so not yet tested on anyone new.",
+        draw.text((160, 800), "4 extra reps, from getting into position. Tuned on these sets, so the real test is someone new.",
+                  font=font(34), fill=MUTED)
+    elif name == "t02":
+        draw.text((160, 150), "Held-out test: a second person", font=font(70, bold=True), fill="white")
+        draw.text((160, 245), "Recorded after every fix, with nothing tuned on it. A different iPhone and a smaller pose model.",
+                  font=font(40), fill=MUTED)
+        rows = [("Reps found", "53 of 53", TEAL),
+                ("Extra reps, from getting into and out of position", "10", (233, 196, 106)),
+                ("Lifted heels caught, model also trained on real reps", "5 of 8", TEAL),
+                ("Flat heels wrongly flagged, same model", "0 of 8", TEAL)]
+        for i, (label, value, color) in enumerate(rows):
+            y = 380 + i * 135
+            draw.rounded_rectangle([160, y, 1760, y + 105], radius=22, fill=NAVY)
+            draw.rectangle([160, y, 172, y + 105], fill=color)
+            draw.text((210, y + 52), label, font=font(48), fill="white", anchor="lm")
+            draw.text((1720, y + 52), value, font=font(56, bold=True), fill=color, anchor="rm")
+        draw.text((160, 935), "The simulation-only model flagged 8 of 8 flat heels. Both still flag every correct front push-up for elbow flare.",
                   font=font(34), fill=MUTED)
     elif name == "placement":
         chart = Image.open(BUILD / "placement.png").convert("RGB")
@@ -204,7 +223,7 @@ def duration(path):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--voice", type=Path)
+    parser.add_argument("--voice", type=Path, nargs="+")
     parser.add_argument("--out", type=Path, default=DEMO / "FormCoach-demo-draft.mp4")
     arguments = parser.parse_args()
     BUILD.mkdir(parents=True, exist_ok=True)
@@ -215,9 +234,15 @@ def main():
     for number, (text, visuals) in enumerate(zip(LINES, PLAN), start=1):
         wav = BUILD / f"vo{number:02d}.wav"
         if arguments.voice:
-            src = arguments.voice / f"line{number:02d}.wav"
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-af", "afftdn=nr=12:nf=-50", "-ar", "48000", "-ac", "1",
-                            str(wav)], check=True)
+            takes = [d / f"line{number:02d}.wav" for d in arguments.voice if (d / f"line{number:02d}.wav").exists()]
+            if takes:
+                subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(takes[-1]), "-af", "afftdn=nr=12:nf=-50", "-ar", "48000",
+                                "-ac", "1", str(wav)], check=True)
+                print(f"line {number}: {takes[-1].parent.name}", flush=True)
+            else:
+                subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono", "-t", "0.1",
+                                str(wav)], check=True)
+                print(f"line {number}: no take, silent", flush=True)
         else:
             aiff = BUILD / f"vo{number:02d}.aiff"
             subprocess.run(["say", "-v", "Samantha", "-r", "175", "-o", str(aiff), text], check=True)

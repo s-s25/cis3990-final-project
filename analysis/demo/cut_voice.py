@@ -1,7 +1,7 @@
 """Cuts a voiceover recording into the demo script's lines, keeping the last good take of each.
 
 Transcribes locally with whisper.cpp (nothing leaves the Mac), finds the pauses, and matches each stretch of speech to a
-script line. Writes OUT/line01.wav ... line11.wav and OUT/report.txt.
+script line. Writes OUT/lineNN.wav for each script line it finds, and OUT/report.txt.
 
 Usage: analysis/.venv/bin/python analysis/demo/cut_voice.py OUT recording1.m4a [recording2.m4a ...]
 """
