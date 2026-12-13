@@ -1,8 +1,8 @@
 # Training on the Linux Machine
 
-Model training runs on Stephen's HP Pavilion, reached over Tailscale, with Claude Code running on it. The iOS app and the labeling tool stay on the Mac.
+Model training runs on Stephen's HP Pavilion, reached over Tailscale. The iOS app and the labeling tool stay on the Mac.
 
-**Status:** set up on November 17, 2026. The repo is cloned at `~/cis3990-final-project`, the Python environment is installed, the check passes, and Claude Code 2.1.326 is installed but not signed in. No data has been copied yet. The training script is `analysis/train.py`, added on November 30.
+**Status:** set up on November 17, 2026. The repo is cloned at `~/cis3990-final-project`, the Python environment is installed, and the check passes. No data has been copied yet. The training script is `analysis/train.py`, added on November 30.
 
 ## The machine
 
@@ -16,7 +16,7 @@ Checked over SSH on November 17, 2026.
 | Graphics | Integrated AMD Radeon. No NVIDIA GPU, so PyTorch trains on the CPU |
 | Disk | About 400 GB free |
 | Sleep | Suspend is disabled, so long runs aren't interrupted |
-| Installed | git, gh (signed in), tmux, curl, rsync, uv, Claude Code, and the graphics libraries OpenCV and MediaPipe need |
+| Installed | git, gh (signed in), tmux, curl, rsync, uv, and the graphics libraries OpenCV and MediaPipe need |
 | Missing | ffmpeg, which needs `sudo apt install ffmpeg`. Training doesn't use it |
 
 The system Python is 3.13, so uv downloaded the 3.12 the project needs. The environment takes 1.6 GB.
@@ -42,7 +42,7 @@ Eight threads, one per physical core, is fastest, and that's what `configure()` 
 
 ## One-time setup
 
-Steps 1 and 2 are done. Signing in to Claude Code is the only step left.
+Both steps are done.
 
 SSH access uses two host names from Stephen's SSH config: `pavilion` opens a tmux session, and `pavilion-sh` is a plain shell. Use `pavilion-sh` for `rsync` and `scp`, which fail against `pavilion`.
 
@@ -57,8 +57,6 @@ SSH access uses two host names from Stephen's SSH config: `pavilion` opens a tmu
    ```
    bash ~/cis3990-final-project/analysis/setup_linux.sh
    ```
-
-3. Claude Code is installed. Run `claude` on the Pavilion and sign in.
 
 ## Copying data
 

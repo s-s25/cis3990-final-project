@@ -1,8 +1,8 @@
 # Recording Day (Saturday, December 12, 2026)
 
-**Changed December 12:** we can't count on recording together, so each of us records alone on our own iPhone, front and side as separate sets, by 6 PM. The short version we shared is the Claude doc "FormCoach recording instructions": 24 sets each (natural and correct sets of 8 reps in each view; 5-rep error sets, side-view errors from the side and front-view errors from the front), uploaded to a FormCoach folder on Stephen's Penn Google Drive shared only between us. With no second phone, nothing is paired, and `pair_sets.py` will list every set as unpaired. The two-phone plan below still applies if we do record together.
+**Changed December 12:** we can't count on recording together, so each of us records alone on our own iPhone, front and side as separate sets, by 6 PM. The short version we shared, "FormCoach recording instructions", asked for 24 sets each (natural and correct sets of 8 reps in each view; 5-rep error sets, side-view errors from the side and front-view errors from the front), uploaded to a FormCoach folder on Stephen's Penn Google Drive shared only between us. With no second phone, nothing is paired, and `pair_sets.py` will list every set as unpaired. The two-phone plan below still applies if we do record together.
 
-**Who:** only the two of us, `T01` (Stephen) and `T02` (Andrew). Never a name in the app.
+**Who:** only the two of us, coded `T01` and `T02`. Never a name in the app.
 
 **What's new:** two phones film every set at once, one from the front and one from the side. Each rep is then seen from both views, so:
 

@@ -1,5 +1,5 @@
 # cis3990-final-project
-@s-s25 @Andrew | Final course project for Penn CIS 3990: Mobile and IoT Computing
+@s-s25 @DaChelimo | Final course project for Penn CIS 3990: Mobile and IoT Computing
 
 **FormCoach** is an iPhone app that counts squats, push-ups, and sit-ups and flags form mistakes as they happen, using on-device pose estimation (MediaPipe) and spoken cues. Every rep is judged by hand-written joint-angle rules and by a small trained classifier running in Core ML. The final report is in [`docs/report/`](docs/report/).
 

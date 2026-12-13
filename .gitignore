@@ -35,3 +35,8 @@ DerivedData/
 # Personal signing (see FormCoach/Signing.xcconfig)
 
 Signing.local.xcconfig
+
+
+# Local editor and assistant settings
+
+.claude/
