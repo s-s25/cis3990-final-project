@@ -327,6 +327,35 @@ private func runReps(
         #expect(abs(value - 0.5) < 1e-3)
     }
 
+    @Test func frontSquatUsesTheVisibleSideWhenTheCameraIsTurned() throws {
+        var landmarks = emptyPose()
+        set(.leftShoulder, 0.42, 0.2, in: &landmarks)
+        set(.rightShoulder, 0.58, 0.2, in: &landmarks)
+        set(.leftHip, 0.45, 0.5, in: &landmarks)
+        set(.leftAnkle, 0.45, 0.82, in: &landmarks)
+        for joint in [Joint.rightHip, .rightAnkle] {
+            landmarks[joint.rawValue].visibility = 0.1
+        }
+        var extractor = RepSignalExtractor(config: .standard(exercise: .squat, view: .front), imageAspect: 1)
+        let measured = extractor.value(for: PoseFrame(landmarks: landmarks, world: landmarks))
+        let value = try #require(measured)
+        #expect(abs(value - 2) < 1e-3)
+    }
+
+    @Test func frontSquatIgnoresOneSidedFramesWhenTurnedSideOn() {
+        // Walking past side-on: shoulders 0.06 apart over a 0.3 torso, and the far leg hidden.
+        var landmarks = emptyPose()
+        set(.leftShoulder, 0.47, 0.2, in: &landmarks)
+        set(.rightShoulder, 0.53, 0.2, in: &landmarks)
+        set(.leftHip, 0.5, 0.5, in: &landmarks)
+        set(.leftAnkle, 0.5, 0.9, in: &landmarks)
+        for joint in [Joint.rightHip, .rightAnkle] {
+            landmarks[joint.rawValue].visibility = 0.1
+        }
+        var extractor = RepSignalExtractor(config: .standard(exercise: .squat, view: .front), imageAspect: 1)
+        #expect(extractor.value(for: PoseFrame(landmarks: landmarks, world: landmarks)) == nil)
+    }
+
     /// Side-view sit-up pose on the left side, torso raised `degrees` off the floor, knees bent up.
     private func situpPose(degrees: Double, kneeVisible: Bool = true) -> [PoseLandmark] {
         var landmarks = emptyPose()

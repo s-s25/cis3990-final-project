@@ -6,11 +6,15 @@ cd "$(dirname "$0")/.."
 R=../FormCoach/Packages/FormCoachCore/.build/release/formcoach-replay
 .venv/bin/python instruction_labels.py ../data/replay/dec12 ../data/rep_truth_2026-12-12.csv ../data/labels-t01
 # The November reps simulator v2 was built on (BASE_REPS in simulate.py), labeled clean, so v4 keeps them too.
+# Except the sit-up: November's only one is half a rep, mirrored, and its rest pose doesn't match December's, so
+# the joins between it and December reps counted as 42 extra side sit-ups. December has 22 real side sit-ups.
 .venv/bin/python - <<'PY'
 import json
 from pathlib import Path
 from simulate import BASE_REPS, SIMULATED_ERRORS
 for exercise, sets in BASE_REPS.items():
+    if exercise == "situp":
+        continue
     for prefix, keep in sets:
         record = json.loads(next(Path("../data/replay/sets").glob(f"{prefix}*/*.json")).read_text())
         reps = [{"repIndex": r["index"], "unusable": r["index"] not in keep,

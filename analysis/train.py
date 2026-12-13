@@ -246,6 +246,31 @@ def evaluate(predictions: list[dict], subset: str, models: list[str]) -> tuple[d
     return dict(metrics), lines
 
 
+def save_final_models(labeled: list[Rep], simulated: list[Rep], out: Path, epochs: int, device) -> None:
+    """Train each exercise's models on everyone, with no one held out, and save them for export."""
+    out.mkdir(parents=True, exist_ok=True)
+    for exercise, errors in ERRORS.items():
+        reps = [rep for rep in labeled if rep.exercise == exercise]
+        sim_reps = [rep for rep in simulated if rep.exercise == exercise]
+        # Everyone, so no one is held out: "-" matches no participant.
+        available = recipes("-", reps, sim_reps)
+        recipe = "sim+real" if "sim+real" in available else next(iter(available), None)
+        if recipe is None:
+            continue
+        train = available[recipe]
+        models = train_models(train, errors, epochs, device)
+        torch.save({
+            "exercise": exercise, "errors": errors, "featureVersion": FEATURE_VERSION,
+            "frameFeatures": FRAME_FEATURES + ["view_front"], "summaryFeatures": SUMMARY_FEATURES + ["view_front"],
+            "mlp": models["mlp"].cpu().state_dict(), "cnn": models["cnn"].cpu().state_dict(),
+            "summaryMean": models["summary_norm"].mean, "summaryStd": models["summary_norm"].std,
+            "sequenceMean": models["sequence_norm"].mean, "sequenceStd": models["sequence_norm"].std,
+            "people": sorted({rep.participant for rep in reps}), "reps": len(train), "recipe": recipe,
+            "simulatedPeople": len({rep.participant for rep in sim_reps}),
+        }, out / f"{exercise}.pt")
+        print(f"saved {out / f'{exercise}.pt'} ({recipe}, {len(train)} reps)")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("sets", type=Path)
@@ -272,7 +297,12 @@ def main() -> None:
         bases = sorted({base_person(rep.participant) for rep in simulated})
         print(f"{len(simulated)} simulated reps from {len({rep.participant for rep in simulated})} people, based on {', '.join(bases)}")
     if len(people) < 2:
-        raise SystemExit("Need labeled reps from at least two people to test on someone unseen.")
+        if not arguments.save_models:
+            raise SystemExit("Need labeled reps from at least two people to test on someone unseen.")
+        # Nobody real to hold out, so there's nothing to evaluate here; the models are tested on a new person later.
+        print("Only one real person: skipping the held-out evaluation and saving models trained on everyone.")
+        save_final_models(labeled, simulated, arguments.save_models, arguments.epochs, device)
+        return
 
     predictions, models_used, sizes = [], [], defaultdict(dict)
     for exercise, errors in ERRORS.items():
@@ -348,28 +378,7 @@ def main() -> None:
     print(f"\nwrote {arguments.out / 'report.md'}")
 
     if arguments.save_models:
-        arguments.save_models.mkdir(parents=True, exist_ok=True)
-        for exercise, errors in ERRORS.items():
-            reps = [rep for rep in labeled if rep.exercise == exercise]
-            sim_reps = [rep for rep in simulated if rep.exercise == exercise]
-            # Everyone, so no one is held out: "-" matches no participant.
-            available = recipes("-", reps, sim_reps)
-            recipe = "sim+real" if "sim+real" in available else next(iter(available), None)
-            if recipe is None:
-                continue
-            train = available[recipe]
-            models = train_models(train, errors, arguments.epochs, device)
-            torch.save({
-                "exercise": exercise, "errors": errors, "featureVersion": FEATURE_VERSION,
-                "frameFeatures": FRAME_FEATURES + ["view_front"], "summaryFeatures": SUMMARY_FEATURES + ["view_front"],
-                "mlp": models["mlp"].cpu().state_dict(), "cnn": models["cnn"].cpu().state_dict(),
-                "summaryMean": models["summary_norm"].mean, "summaryStd": models["summary_norm"].std,
-                "sequenceMean": models["sequence_norm"].mean, "sequenceStd": models["sequence_norm"].std,
-                "people": sorted({rep.participant for rep in reps}), "reps": len(train), "recipe": recipe,
-                "simulatedPeople": len({rep.participant for rep in sim_reps}),
-            }, arguments.save_models / f"{exercise}.pt")
-            print(f"saved {arguments.save_models / f'{exercise}.pt'} ({recipe}, {len(train)} reps)")
-
+        save_final_models(labeled, simulated, arguments.save_models, arguments.epochs, device)
 
 if __name__ == "__main__":
     main()

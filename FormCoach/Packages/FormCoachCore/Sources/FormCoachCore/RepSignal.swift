@@ -80,6 +80,8 @@ public struct RepSignalExtractor: Sendable {
     /// as it is with the feet planted, so sitting down and standing up aren't counted. On T01's December 12 sets
     /// the knees sat 0.5 to 1.5 torso lengths above the hips during reps and below them while sitting down.
     private static let situpMinKneeRise = 0.3
+    /// Shoulder width over torso length below which a front-view frame with only one side visible is skipped.
+    private static let oneSidedMinShoulderToTorso = 0.35
 
     public let config: RepSignalConfig
     private let imageAspect: Double
@@ -193,22 +195,37 @@ public struct RepSignalExtractor: Sendable {
     /// hides. On T01's three front push-up sets of December 12, both wrists were visible in 12 to 44% of frames and
     /// both elbows in 87 to 90%. The elbows rise toward shoulder height at the bottom, so the gap still closes on
     /// every rep.
+    ///
+    /// Each side counts when its two joints are visible, and the visible sides are averaged. Turning the camera
+    /// hides the far limb long before it changes vertical distances, so one side is enough.
     private func frontDisplacement(_ frame: PoseFrame) -> Double? {
-        let upperLeft: Joint, upperRight: Joint, lowerLeft: Joint, lowerRight: Joint
+        let pairs: [(upper: Joint, lower: Joint)]
         switch config.exercise {
-        case .squat: (upperLeft, upperRight, lowerLeft, lowerRight) = (.leftHip, .rightHip, .leftAnkle, .rightAnkle)
-        case .pushup: (upperLeft, upperRight, lowerLeft, lowerRight) = (.leftShoulder, .rightShoulder, .leftElbow, .rightElbow)
-        case .situp: (upperLeft, upperRight, lowerLeft, lowerRight) = (.leftShoulder, .rightShoulder, .leftHip, .rightHip)
+        case .squat: pairs = [(.leftHip, .leftAnkle), (.rightHip, .rightAnkle)]
+        case .pushup: pairs = [(.leftShoulder, .leftElbow), (.rightShoulder, .rightElbow)]
+        case .situp: pairs = [(.leftShoulder, .leftHip), (.rightShoulder, .rightHip)]
         }
-        var required = [upperLeft, upperRight, lowerLeft, lowerRight]
-        required += [.leftShoulder, .rightShoulder]
-        guard isVisible(frame, required) else { return nil }
+        guard isVisible(frame, [.leftShoulder, .rightShoulder]) else { return nil }
         if config.exercise == .situp, !hasKneesUp(frame) { return nil }
-
-        let upper = Point3.midpoint(imagePoint(frame, upperLeft), imagePoint(frame, upperRight))
-        let lower = Point3.midpoint(imagePoint(frame, lowerLeft), imagePoint(frame, lowerRight))
+        let gaps = pairs.filter { isVisible(frame, [$0.upper, $0.lower]) }
+            .map { imagePoint(frame, $0.lower).y - imagePoint(frame, $0.upper).y }
+        guard !gaps.isEmpty else { return nil }
         let shoulderWidth = Geometry.distance(imagePoint(frame, .leftShoulder), imagePoint(frame, .rightShoulder))
         guard shoulderWidth > 1e-4 else { return nil }
-        return (lower.y - upper.y) / shoulderWidth
+        if gaps.count == 1, !facesCamera(frame, shoulderWidth: shoulderWidth) { return nil }
+        return gaps.reduce(0, +) / Double(gaps.count) / shoulderWidth
+    }
+
+    /// Whether the shoulders are wide enough, against the torso's length, for the person to be at least half
+    /// facing the camera. Torso length doesn't change as a person turns, but shoulder width does, so someone walking
+    /// side-on reads narrow: 0.15 to 0.4 in T01's November setup set, against 0.65 or more on December 12 front
+    /// reps and a median of 0.48 on simulated reps filmed 45 degrees off. Only a one-sided frame is checked.
+    private func facesCamera(_ frame: PoseFrame, shoulderWidth: Double) -> Bool {
+        let hips = [Joint.leftHip, .rightHip].filter { isVisible(frame, [$0]) }.map { imagePoint(frame, $0) }
+        guard let first = hips.first else { return false }
+        let hip = hips.count == 2 ? Point3.midpoint(first, hips[1]) : first
+        let shoulders = Point3.midpoint(imagePoint(frame, .leftShoulder), imagePoint(frame, .rightShoulder))
+        let torso = Geometry.distance(shoulders, hip)
+        return shoulderWidth >= Self.oneSidedMinShoulderToTorso * torso
     }
 }
