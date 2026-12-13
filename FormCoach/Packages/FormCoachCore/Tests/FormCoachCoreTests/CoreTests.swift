@@ -312,6 +312,77 @@ private func runReps(
         #expect(abs(value - 2) < 1e-3)
     }
 
+    @Test func frontPushupMeasuresTheElbowsSoHiddenHandsDontMatter() throws {
+        var landmarks = emptyPose()
+        set(.leftShoulder, 0.4, 0.4, in: &landmarks)
+        set(.rightShoulder, 0.6, 0.4, in: &landmarks)
+        set(.leftElbow, 0.38, 0.5, in: &landmarks)
+        set(.rightElbow, 0.62, 0.5, in: &landmarks)
+        for joint in [Joint.leftWrist, .rightWrist] {
+            landmarks[joint.rawValue].visibility = 0.1
+        }
+        var extractor = RepSignalExtractor(config: .standard(exercise: .pushup, view: .front), imageAspect: 1)
+        let measured = extractor.value(for: PoseFrame(landmarks: landmarks, world: landmarks))
+        let value = try #require(measured)
+        #expect(abs(value - 0.5) < 1e-3)
+    }
+
+    /// Side-view sit-up pose on the left side, torso raised `degrees` off the floor, knees bent up.
+    private func situpPose(degrees: Double, kneeVisible: Bool = true) -> [PoseLandmark] {
+        var landmarks = emptyPose()
+        let radians = degrees * .pi / 180
+        set(.leftHip, 0.5, 0.8, in: &landmarks)
+        set(.leftShoulder, 0.5 - Float(0.2 * cos(radians)), 0.8 - Float(0.2 * sin(radians)), in: &landmarks)
+        set(.leftKnee, 0.65, 0.65, in: &landmarks)
+        if !kneeVisible {
+            landmarks[Joint.leftKnee.rawValue].visibility = 0.1
+        }
+        for joint in [Joint.rightShoulder, .rightHip, .rightKnee] {
+            landmarks[joint.rawValue].visibility = 0.1
+        }
+        return landmarks
+    }
+
+    @Test func sideSitupFollowsTheTorsoRiseEvenWithTheKneeHidden() throws {
+        var extractor = RepSignalExtractor(config: .standard(exercise: .situp, view: .side), imageAspect: 1)
+        for (degrees, kneeVisible) in [(10.0, true), (70.0, false)] {
+            let landmarks = situpPose(degrees: degrees, kneeVisible: kneeVisible)
+            let measured = extractor.value(for: PoseFrame(landmarks: landmarks, world: landmarks))
+            let value = try #require(measured)
+            #expect(abs(value - degrees) < 1e-3)
+        }
+    }
+
+    @Test func sittingUpThenStandingIsNotASitup() {
+        // Lying, sitting up, then standing: the torso never returns to the floor, so no rep ends.
+        var segmenter = RepSegmenter(config: .standard(exercise: .situp, view: .side))
+        var extractor = RepSignalExtractor(config: .standard(exercise: .situp, view: .side), imageAspect: 1)
+        let path = Array(repeating: 5.0, count: 30) + stride(from: 5.0, through: 85, by: 4).map { $0 }
+            + Array(repeating: 88.0, count: 60)
+        var completed = 0
+        for (i, degrees) in path.enumerated() {
+            let landmarks = situpPose(degrees: degrees)
+            let value = extractor.value(for: PoseFrame(landmarks: landmarks, world: landmarks))
+            if segmenter.process(signal: value, ptsMs: Int64(i) * 33).completedRep != nil { completed += 1 }
+        }
+        #expect(completed == 0)
+    }
+
+    @Test func frontSitupNeedsTheKneesUp() {
+        var landmarks = emptyPose()
+        set(.leftShoulder, 0.4, 0.3, in: &landmarks)
+        set(.rightShoulder, 0.6, 0.3, in: &landmarks)
+        set(.leftHip, 0.45, 0.6, in: &landmarks)
+        set(.rightHip, 0.55, 0.6, in: &landmarks)
+        var extractor = RepSignalExtractor(config: .standard(exercise: .situp, view: .front), imageAspect: 1)
+        for (kneeY, expected) in [(Float(0.4), true), (Float(0.8), false)] {
+            set(.leftKnee, 0.45, kneeY, in: &landmarks)
+            set(.rightKnee, 0.55, kneeY, in: &landmarks)
+            let measured = extractor.value(for: PoseFrame(landmarks: landmarks, world: landmarks))
+            #expect((measured != nil) == expected)
+        }
+    }
+
     /// Side-view push-up pose with the left arm bent to 90 degrees; `standing` turns the torso upright.
     private func pushupPose(standing: Bool) -> [PoseLandmark] {
         var landmarks = emptyPose()

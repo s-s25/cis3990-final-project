@@ -41,6 +41,8 @@ public struct RepSignalConfig: Codable, Equatable, Sendable {
         let direction: SignalDirection
         let span: Double
         switch (exercise, usesAngle) {
+        // A side-view sit-up follows the torso's rise from the floor, the same angle the partial-range rule reads.
+        case (.situp, true) where view == .side: (direction, span) = (.increasing, 65)
         case (.squat, true): (direction, span) = (.decreasing, 80)
         case (.pushup, true): (direction, span) = (.decreasing, 80)
         case (.situp, true): (direction, span) = (.decreasing, 65)
@@ -71,6 +73,10 @@ public struct RepSignalExtractor: Sendable {
     /// A side-view push-up only counts while the torso is within this many degrees of horizontal, so getting
     /// down into the plank and standing back up aren't counted. Planks measured under 20 and standing over 70.
     private static let pushupMaxTorsoDegrees = 35.0
+    /// A front-view sit-up only counts while a knee is raised above the hips by this much of the torso's length,
+    /// as it is with the feet planted, so sitting down and standing up aren't counted. On T01's December 12 sets
+    /// the knees sat 0.5 to 1.5 torso lengths above the hips during reps and below them while sitting down.
+    private static let situpMinKneeRise = 0.3
 
     public let config: RepSignalConfig
     private let imageAspect: Double
@@ -132,9 +138,28 @@ public struct RepSignalExtractor: Sendable {
         }
         guard let side else { return nil }
         let (a, b, c) = angleJoints(side)
-        guard isVisible(frame, [a, b, c]) else { return nil }
+        // A sit-up's torso elevation needs only the shoulder and hip; the knee is often hidden at the top.
+        guard isVisible(frame, config.exercise == .situp ? [a, b] : [a, b, c]) else { return nil }
         if config.exercise == .pushup, !isInPlank(frame, side) { return nil }
+        if config.exercise == .situp { return torsoElevation(frame, side) }
         return Geometry.angle(imagePoint(frame, a), at: imagePoint(frame, b), imagePoint(frame, c))
+    }
+
+    /// Degrees the torso rises above the floor: about 0 lying back, near 90 sitting up. Unlike the hip angle, it
+    /// doesn't return to its starting value when the person sits up and then stands, so getting up isn't a rep.
+    private func torsoElevation(_ frame: PoseFrame, _ side: Side) -> Double {
+        let (shoulderJoint, hipJoint): (Joint, Joint) = side == .left ? (.leftShoulder, .leftHip) : (.rightShoulder, .rightHip)
+        let shoulder = imagePoint(frame, shoulderJoint)
+        let hip = imagePoint(frame, hipJoint)
+        return atan2(hip.y - shoulder.y, abs(shoulder.x - hip.x)) * 180 / .pi
+    }
+
+    private func hasKneesUp(_ frame: PoseFrame) -> Bool {
+        [(Joint.leftShoulder, Joint.leftHip, Joint.leftKnee), (.rightShoulder, .rightHip, .rightKnee)].contains { shoulder, hip, knee in
+            guard isVisible(frame, [shoulder, hip, knee]) else { return false }
+            let torso = Geometry.distance(imagePoint(frame, shoulder), imagePoint(frame, hip))
+            return torso > 1e-4 && (imagePoint(frame, hip).y - imagePoint(frame, knee).y) / torso >= Self.situpMinKneeRise
+        }
     }
 
     private func isInPlank(_ frame: PoseFrame, _ side: Side) -> Bool {
@@ -158,17 +183,24 @@ public struct RepSignalExtractor: Sendable {
         return (left + right) / 2
     }
 
-    /// Vertical distance between a moving and a planted body part, in shoulder widths so camera distance cancels out.
+    /// Vertical distance between a moving body part and one that stays put or moves the other way, in shoulder
+    /// widths so camera distance cancels out.
+    ///
+    /// Push-ups use the elbows, not the wrists: with the phone on the floor, the hands are the first thing the floor
+    /// hides. On T01's three front push-up sets of December 12, both wrists were visible in 12 to 44% of frames and
+    /// both elbows in 87 to 90%. The elbows rise toward shoulder height at the bottom, so the gap still closes on
+    /// every rep.
     private func frontDisplacement(_ frame: PoseFrame) -> Double? {
         let upperLeft: Joint, upperRight: Joint, lowerLeft: Joint, lowerRight: Joint
         switch config.exercise {
         case .squat: (upperLeft, upperRight, lowerLeft, lowerRight) = (.leftHip, .rightHip, .leftAnkle, .rightAnkle)
-        case .pushup: (upperLeft, upperRight, lowerLeft, lowerRight) = (.leftShoulder, .rightShoulder, .leftWrist, .rightWrist)
+        case .pushup: (upperLeft, upperRight, lowerLeft, lowerRight) = (.leftShoulder, .rightShoulder, .leftElbow, .rightElbow)
         case .situp: (upperLeft, upperRight, lowerLeft, lowerRight) = (.leftShoulder, .rightShoulder, .leftHip, .rightHip)
         }
         var required = [upperLeft, upperRight, lowerLeft, lowerRight]
         required += [.leftShoulder, .rightShoulder]
         guard isVisible(frame, required) else { return nil }
+        if config.exercise == .situp, !hasKneesUp(frame) { return nil }
 
         let upper = Point3.midpoint(imagePoint(frame, upperLeft), imagePoint(frame, upperRight))
         let lower = Point3.midpoint(imagePoint(frame, lowerLeft), imagePoint(frame, lowerRight))
