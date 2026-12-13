@@ -47,7 +47,10 @@ public struct RepSignalConfig: Codable, Equatable, Sendable {
         case (.pushup, true): (direction, span) = (.decreasing, 80)
         case (.situp, true): (direction, span) = (.decreasing, 65)
         case (.squat, false): (direction, span) = (.decreasing, 1.1)
-        case (.pushup, false): (direction, span) = (.decreasing, 0.8)
+        // The shoulder-to-elbow gap closes 0.5 to 0.8 shoulder widths on a full push-up, and about 0.3 on a
+        // shallow one that should still count so it can be flagged: 0.6 counts T01's December 12 front sets the
+        // same as 0.8, and simulated front push-ups 98.1% instead of 88.2% (December 12, 2026).
+        case (.pushup, false): (direction, span) = (.decreasing, 0.6)
         case (.situp, false): (direction, span) = (.increasing, 0.9)
         }
         return RepSignalConfig(

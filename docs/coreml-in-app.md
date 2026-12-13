@@ -25,11 +25,11 @@ On the Mac, `formcoach-replay --model` runs the same feature code and Core ML on
 
 | Exercise | Files in `FormCoach/FormCoach/Classifier/Models/` | Trained on | Size |
 |---|---|---|---|
-| Squat | `FormCoach_squat_cnn_int8.mlpackage`, `FormCoach_squat_cnn.json` | 16 simulated people (S01 to S16), 1,115 reps | 43 KB |
-| Push-up | `FormCoach_pushup_cnn_int8.mlpackage`, `FormCoach_pushup_cnn.json` | 16 simulated people (S01 to S16), 1,117 reps | 43 KB |
+| Squat | `FormCoach_squat_cnn_int8.mlpackage`, `FormCoach_squat_cnn.json` | 16 simulated people (T01-S01 to S16, simulator v3), 1,111 reps | 43 KB |
+| Push-up | `FormCoach_pushup_cnn_int8.mlpackage`, `FormCoach_pushup_cnn.json` | 16 simulated people (T01-S01 to S16, simulator v3), 1,140 reps | 43 KB |
 | Sit-up | none | | |
 
-These are the December 7 models from [simulation-results.md](simulation-results.md), copied from `data/coreml`. They have only seen simulated people, and on real reps they did no better than the rules. That's why Rules stays the default. Sit-ups have no model, so they always use the rules.
+Since December 12, 2026, these are simulator v3's models, copied from `data/coreml-sim-v3`. Simulator v3 is version 2's people, replayed through the fixed counter and rules (see [fixes-on-t01.md](fixes-on-t01.md)). They have only seen simulated people built from T01's November reps. On T01's December 12 reps, the CNN catches knee valgus and elbow flare better than the rules, but it also raises false heel-lift, hip-pike, and front-depth alarms on clean reps. That's why Rules stays the default. The December 7 models they replace came from `data/coreml`. Sit-ups have no model, so they always use the rules.
 
 Xcode compiles each `.mlpackage` into the app as a `.mlmodelc`. The app loads it by file name with `MLModel`, not through the class Xcode generates, so a new model is just new files.
 

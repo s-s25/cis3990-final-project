@@ -23,6 +23,7 @@ The changes, all in [`RepSignal.swift`](../FormCoach/Packages/FormCoachCore/Sour
 1. **Front push-ups measure the elbows, not the wrists.**
    - The counter used the gap between the shoulders and the wrists. With the phone on the carpet, both wrists were visible in only 12 to 44% of frames, and where MediaPipe placed the hidden wrists they often moved the wrong way. Both elbows were visible in 87 to 90% of frames.
    - The shoulder-to-elbow gap closes by 0.5 to 0.8 shoulder widths on every true rep, so the span stays at 0.8.
+   - The span is 0.6 shoulder widths (0.8 for the wrists). A shallow push-up closes the elbow gap by only about 0.3, and shallow reps should still count so the rules can flag them. At 0.8, simulated front push-ups counted 88.2%, missing partial-range reps. At 0.6 they count 98.1%, and T01's front sets count the same as at 0.8. At 0.5 one more real extra rep appears.
    - The 2 extra reps are T01 getting into position, before the first push-up. A gate on the 3D torso angle doesn't separate them: setup frames measure a median 33 to 35 degrees, while real reps run 22 to 30 with peaks to 34. A gate tuned on one floor-level setup would be fragile, so there is none.
 2. **Side sit-ups follow the torso's rise off the floor, not the hip angle.**
    - It's the same angle the partial-range rule already reads, with an increasing direction and a span of 65 degrees.
@@ -58,4 +59,25 @@ Not changed:
 - **Hip sag and pike** still say "can't tell" on the December 12 side push-ups. The near leg was out of frame: the ankle and the knee were both missing from most frames of every rep, so there is no body line to measure. The fix is framing, not the rule.
 - **Heel lift** stays off, as before.
 
-Simulated results still need rerunning: the simulated sets were replayed with the old counter. Until they're rerun, the report's simulated counting numbers describe the December 12 build.
+## Simulated results with the fixes (simulator v3)
+
+Simulator v3 is version 2's 16 + 6 simulated people, unchanged, replayed through the fixed counter and rules, relabeled, and retrained. The commands are in `data/results/rerun_sim_v3.sh`, and the results are in `data/results/sim-v3-results/`.
+
+Counting, simulated people, camera at its intended angle:
+
+| | v2 (December 12 build) | v3 |
+|---|---|---|
+| Push-up, front | 97.6% | 98.1% |
+| Push-up, side | 99.8% | 99.8% |
+| Sit-up, front | 100% | 100% |
+| Sit-up, side | 96.0% | 98.0% |
+| Squat, front | 92.9% | 92.9% |
+| Squat, side | 100% | 100% |
+
+The v3 CNN on T01's December 12 reps (a test for the models, which never saw those reps; the rules were tuned on them):
+
+- **Catches:** 8 of 8 knee valgus, 5 of 5 elbow flare, 6 of 6 shallow front squats, 5 of 5 forward lean.
+- **Misses:** all 5 shallow side squats.
+- **False flags on clean reps:** heel lift on 7 of 8 squats, hip pike on 8 of 8 side push-ups, and depth on 5 of 8 front squats.
+
+The app now ships these models (see `coreml-in-app.md`).
