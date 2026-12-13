@@ -53,13 +53,13 @@ Development results on T01's December 12 reps, replayed with the fixed counter. 
 | Error, view | Error reps flagged, before | After | Clean reps flagged, before | After |
 |---|---|---|---|---|
 | Knee valgus, front | 0 of 8 | **8 of 8** | 0 of 8 | 0 of 8 |
-| Elbow flare, front | 0 of 5 | **3 of 5** | 0 of 8 | 0 of 8 |
+| Elbow flare, front | 0 of 5 | **2 of 5** | 0 of 8 | 0 of 8 |
 | Partial range, front | – | – | 8 of 8 | **can't tell** |
 
 The changes, in [`FormRules.swift`](../FormCoach/Packages/FormCoachCore/Sources/FormCoachCore/FormRules.swift):
 
 1. **Knee valgus threshold: 0.2 to 0.06 shoulder widths.** Deliberate reps measured 0.09 to 0.16, clean front squats at most 0.03. The new threshold sits halfway between.
-2. **Elbow flare threshold: 75 to 55 degrees.** From the front, MediaPipe's 3D landmarks read the upper arm's angle low. Deliberate flare measured 48 to 61, the correct set 31 to 54. Natural reps reached 68, but only on the rep that included getting into position.
+2. **Elbow flare threshold: 75 to 55 degrees.** It caught 3 of 5 flared reps until the front signal started counting one-sided frames (change 4 above), which moved the reps' start and end slightly; now it catches 2 of 5, because the flared reps measure close to the limit. From the front, MediaPipe's 3D landmarks read the upper arm's angle low. Deliberate flare measured 48 to 61, the correct set 31 to 54. Natural reps reached 68, but only on the rep that included getting into position.
 3. **Partial range is judged only from the side.**
    - From the front, full push-ups bottomed out at 104 to 112 degrees on the 3D elbow, so the 100-degree limit flagged every clean rep. T01 recorded no partial-range front set, so there's nothing to tune a front threshold on.
    - The side view, which the taxonomy rates Good, and the models still cover it: neither model flagged a clean front rep.
